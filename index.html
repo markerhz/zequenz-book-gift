@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZEQUENZ Gift Wrap — Interactive Notebook Gift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Mali:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="appRoot" class="app-root" data-mode="builder" data-collapsed="false">
+    <!-- ==================== LEFT / FULLSCREEN INTERACTIVE STAGE ==================== -->
+    <main class="bg-stage">
+      <div class="bg-corner">
+        <a href="https://www.zequenz.com/" target="_blank" rel="noopener" class="brand-badge" id="brandBadge">
+          <svg class="zequenz-logo" width="112" height="15" viewBox="0 0 128.096 17.572" aria-label="ZEQUENZ">
+            <g transform="translate(-133.579 -169.166)" fill="#111114">
+              <path d="M173.346,186.758h11.4v-2.329H175.69v-5.1h9.051V177H175.69v-4.769h9.051V169.9h-11.4Z" transform="translate(-20.34 -0.375)"/>
+              <path d="M265.1,179.726a5.106,5.106,0,0,1-1.241,3.777,5.045,5.045,0,0,1-3.757,1.243,4.874,4.874,0,0,1-3.657-1.233,5.156,5.156,0,0,1-1.229-3.787V169.9h-2.367v9.827a7.437,7.437,0,0,0,1.908,5.446,7.153,7.153,0,0,0,5.346,1.941,6.728,6.728,0,0,0,7.365-7.387V169.9H265.1Z" transform="translate(-61.006 -0.375)"/>
+              <path d="M224.835,177.932a8.77,8.77,0,1,0-3.416,6.942l1.83,1.83,1.72-1.72-1.847-1.847A8.726,8.726,0,0,0,224.835,177.932Zm-3.387,3.532a6.472,6.472,0,0,1-1.7,1.744,6.434,6.434,0,1,1,1.7-1.744Z" transform="translate(-37.708)"/>
+              <path d="M147.974,169.9h-14.4v2.347h11.1l-11.1,12.165v2.347h14.4v-2.347h-11.1l11.1-12.165Z" transform="translate(0 -0.375)"/>
+              <path d="M380.713,172.246l-.006-2.347h-14.4v2.347h11.1l-11.1,12.165v2.347h14.4v-2.347h-11.1Z" transform="translate(-119.039 -0.375)"/>
+              <path d="M339.342,182.738l-9.672-12.946h-2.349v16.859h2.349V173.7l9.694,12.952h2.325V169.792h-2.347Z" transform="translate(-99.096 -0.32)"/>
+              <path d="M293.175,186.758h11.4v-2.329H295.52v-5.1h9.051V177H295.52v-4.769h9.051V169.9h-11.4Z" transform="translate(-81.631 -0.375)"/>
+            </g>
+          </svg>
+        </a>
+        <span class="brand-sub" id="brandSub">The Ultimate Masterpiece Roll-Up Journal</span>
+      </div>
+
+      <div class="stage-top-actions">
+        <button type="button" class="pill-switch" id="btnModeToggle" title="สลับดูมุมมองผู้รับของขวัญ">
+          <span id="modeToggleLabel">Preview Recipient View</span>
+        </button>
+        <button type="button" class="pill-switch" id="btnLangToggle" title="Switch Language TH / EN">
+          <span id="langToggleLabel">TH / EN</span>
+        </button>
+        <button type="button" class="bg-sound" id="btnSound" aria-pressed="true" title="Sound on / off">
+          <svg id="iconSoundOn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconSoundOff" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="bg-scene" id="stageScene">
+        <canvas id="giftCanvas" class="gift-canvas" width="620" height="620"></canvas>
+      </div>
+
+      <div class="bg-under" id="stageUnder">
+        <!-- Revealed Notebook Details (Recipient / Unwrapped state) -->
+        <div class="bv-reveal-card" id="revealCard" hidden>
+          <h2 class="bv-title"><a id="revealTitleLink" href="https://www.zequenz.com/" target="_blank" rel="noopener">ZEQUENZ Signature Classic — Red</a></h2>
+          <p class="bv-by" id="revealAuthor">A5 · 400 Pages · Ruled · 360° Roll-Up Journal</p>
+          <div class="bv-note" id="revealNote" hidden></div>
+          <button type="button" class="bv-cta-pill" id="btnRecipientNext" hidden>
+            <span id="recipientNextLabel">Open another</span>
+            <span class="arrow">→</span>
+          </button>
+        </div>
+
+        <p class="bg-hint" id="stageHint">this is how it’ll arrive</p>
+        <div class="bg-row" id="stageActions"></div>
+      </div>
+    </main>
+
+    <!-- ==================== RIGHT SIDEBAR BUILDER PANEL ==================== -->
+    <aside id="bgPanel" class="bg-panel">
+      <header class="bg-head">
+        <h1 data-i18n="headTitle">Wrap a Notebook</h1>
+        <p data-i18n="headDesc">Pick a notebook, wrap it in paper, tie a ribbon, and send it. Your friend unties the bow and tears the paper off to find it.</p>
+      </header>
+
+      <!-- Stack Selector (visible when >= 2 notebooks) -->
+      <section class="bg-section" id="stackSection" hidden>
+        <div class="sec-head">
+          <h2>
+            <span data-i18n="yourStack">Your notebooks</span>
+            <span class="bg-pick" id="stackCountLabel">2 in the stack</span>
+          </h2>
+          <button type="button" class="text-link-btn" id="btnToggleStackTop">see the stack</button>
+        </div>
+        <div class="stack-list" id="stackList"></div>
+      </section>
+
+      <!-- SECTION 1: THE NOTEBOOK / BOOK -->
+      <section class="bg-section">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="bg-n">1</span>
+            <h2>
+              <span data-i18n="sec1Title">The notebook</span>
+              <span class="bg-pick" id="sec1Sub">zequenz.com</span>
+            </h2>
+          </div>
+          <button type="button" class="text-link-btn" id="btnClothToggle" data-i18n="useCloth">Use plain cloth cover</button>
+        </div>
+
+        <span class="preset-label" data-i18n="presetHint">Select a sample notebook (replace images later in notebooks-config.js):</span>
+        <div class="preset-grid" id="presetGrid"></div>
+
+        <div class="book-editor-card">
+          <button type="button" class="cover-upload-box" id="btnUploadCover" title="Upload custom notebook cover image">
+            <canvas id="miniCoverCanvas" width="136" height="184"></canvas>
+            <span class="cover-upload-badge" data-i18n="changeCover">Upload cover</span>
+          </button>
+          <input type="file" id="inputCoverFile" accept="image/*" hidden />
+
+          <div class="book-fields">
+            <input type="text" class="text-input" id="inputBookTitle" maxlength="140" placeholder="Notebook title" />
+            <input type="text" class="text-input" id="inputBookAuthor" maxlength="90" placeholder="Spec / subtitle (e.g. A5 Dotted)" />
+          </div>
+        </div>
+
+        <button type="button" class="dashed-add-btn" id="btnAddBook">
+          <span>＋</span>
+          <span data-i18n="addAnother">Add another notebook</span>
+        </button>
+        <p class="helper-copy" data-i18n="sec1Helper">Each notebook is wrapped as its own gift, and they’re sent together as a stack.</p>
+      </section>
+
+      <!-- SECTION 2: THE PAPER -->
+      <section class="bg-section">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="bg-n">2</span>
+            <h2>
+              <span data-i18n="sec2Title">The paper</span>
+              <span class="bg-pick" id="pickedPaperName">Cherries</span>
+            </h2>
+          </div>
+        </div>
+        <div class="paper-grid" id="paperGrid" role="radiogroup" aria-label="The paper"></div>
+        <input type="file" id="inputCustomPaper" accept="image/*" hidden />
+        <p class="helper-copy" data-i18n="sec2Helper">Or wrap it in a picture of your own: a photo, a pattern, a drawing.</p>
+      </section>
+
+      <!-- SECTION 3: THE RIBBON -->
+      <section class="bg-section">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="bg-n">3</span>
+            <h2>
+              <span data-i18n="sec3Title">The ribbon</span>
+              <span class="bg-pick" id="pickedRibbonName">Sage satin</span>
+            </h2>
+          </div>
+        </div>
+
+        <div class="tie-chips" role="radiogroup" aria-label="How it's tied">
+          <button type="button" class="tie-chip" data-tie="cross" data-on="true" data-i18n="tieCross">Cross</button>
+          <button type="button" class="tie-chip" data-tie="band" data-on="false" data-i18n="tieBand">Band</button>
+          <button type="button" class="tie-chip" data-tie="none" data-on="false" data-i18n="tieNone">No ribbon</button>
+        </div>
+
+        <div class="ribbon-grid" id="ribbonGrid" role="radiogroup" aria-label="The ribbon"></div>
+        <p class="helper-copy" id="noRibbonNotice" hidden data-i18n="noRibbonMsg">No ribbon, no tag: the tag hangs from the ribbon. Pick a ribbon to write one.</p>
+      </section>
+
+      <!-- SECTION 4: STICKERS -->
+      <section class="bg-section">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="bg-n">4</span>
+            <h2>
+              <span data-i18n="sec4Title">Stickers</span>
+              <span class="bg-pick" id="stickerCountLabel">2 on</span>
+            </h2>
+          </div>
+          <button type="button" class="text-link-btn" id="btnClearStickers" data-i18n="takeThemOff">Take them off</button>
+        </div>
+
+        <div class="sticker-grid" id="stickerGrid"></div>
+        <p class="helper-copy" data-i18n="sec4Helper">Tap one to stick it on. On the gift: drag it to move it, tap it to turn it, drag it off to remove it.</p>
+      </section>
+
+      <!-- SECTION 5: THE TAG AND A NOTE -->
+      <section class="bg-section">
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="bg-n">5</span>
+            <h2 data-i18n="sec5Title">The tag and a note</h2>
+          </div>
+        </div>
+
+        <div class="tag-grid" id="tagInputsWrap">
+          <div>
+            <label class="field-label" for="inputTo" data-i18n="labelTo">To</label>
+            <input type="text" class="text-input" id="inputTo" maxlength="24" placeholder="their name" />
+          </div>
+          <div>
+            <label class="field-label" for="inputFrom" data-i18n="labelFrom">From</label>
+            <input type="text" class="text-input" id="inputFrom" maxlength="24" placeholder="your name" />
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="inputNote">
+            <span id="noteFieldLabel" data-i18n="labelNote">A note, found with the notebook</span>
+            <i class="char-count" id="noteCharCount">0/280</i>
+          </label>
+          <textarea class="text-area" id="inputNote" rows="3" maxlength="280" placeholder="I picked this notebook and thought of you."></textarea>
+        </div>
+      </section>
+
+      <!-- STICKY FOOTER -->
+      <footer class="bg-share">
+        <button type="button" class="bg-button" id="btnMakeLink" data-i18n="makeLink">Make a link to share</button>
+        <div class="share-box" id="shareBox" hidden>
+          <div class="share-row">
+            <input type="text" class="text-input" id="inputShareUrl" readonly aria-label="The link to your gift" />
+            <button type="button" class="copy-btn" id="btnCopyUrl" data-i18n="copyBtn">Copy</button>
+          </div>
+          <div class="share-links-row">
+            <button type="button" class="text-link-btn" id="btnOpenRecipient" data-i18n="openRecipient">Open recipient view →</button>
+            <button type="button" class="text-link-btn" id="btnResetLink" data-i18n="updateLink">Update link</button>
+          </div>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Mobile Drawer Collapse Toggle -->
+    <button type="button" class="bg-fold" id="btnMobileFold" aria-label="Toggle customize panel">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </button>
+  </div>
+
+  <script src="./notebooks-config.js"></script>
+  <script src="./audio.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
