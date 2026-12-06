@@ -1,15 +1,13 @@
 /**
  * ============================================================================
- * INTERACTIVE NOTEBOOK / BOOK GIFT ENGINE (app.js)
+ * ZEQUENZ INTERACTIVE NOTEBOOK GIFT ENGINE (app.js)
  * ============================================================================
- * Full recreation of bubbbly.com/book-gift mechanics:
- * - 5 procedural wrapping papers + custom upload + realistic crinkle shading
- * - 3 tie modes (Cross, Band, No ribbon) + 9 satin/gingham/twine ribbons + bow
- * - Hanging kraft tag with live To/From handwriting
- * - 13 die-cut stickers (tap to add, drag to move, click to rotate, drag off)
- * - Multi-notebook 3D isometric stack + upright shelved spine mechanic
- * - Interactive unwrapping: pull ribbon to untie -> swipe/tear jagged paper
- * - Shareable #gift=... URL state + EN / TH toggle
+ * Real-Time 360° Tactile Mouse Peel & Polygon Tear Physics:
+ * - Grab & pull ribbon bow: loops tighten & tails stretch toward cursor
+ * - Drag from any corner/edge inward: live origami fold-back peel with cream
+ *   inner backing, 3D cylindrical curl shadow, and jagged white paper fibers
+ * - Pinch & yank outward: rips jagged chunk directly in cursor hand
+ * - Continuous Sutherland–Hodgman polygon splitting + velocity-reactive audio
  */
 
 (function () {
@@ -19,7 +17,7 @@
   const audio = window.giftAudio;
 
   // ==========================================================================
-  // I18N DICTIONARY (Original English + Localized Thai)
+  // I18N DICTIONARY (English + Localized Thai)
   // ==========================================================================
   const I18N = {
     en: {
@@ -61,21 +59,19 @@
       modeToRecipient: "Preview Recipient View",
       modeToBuilder: "← Back to Gift Builder",
 
-      // Handwritten stage hints & actions
       hintBuilderReady: "this is how it’ll arrive",
       hintStackBuilder: "this is how they’ll arrive. tap one to change it",
-      hintUntie: "pull the ribbon to untie it",
-      hintTearStart: "now tear the paper off",
-      hintTearMore: "keep going, tear it all off",
+      hintUntie: "grab & pull the ribbon to untie it",
+      hintTearStart: "drag across the paper to peel & tear it off",
+      hintTearMore: "keep dragging to tear the rest off",
       hintRevealedBuilder: "and there’s the notebook",
       actTryOpen: "try opening it",
       actUntieForMe: "untie it for me",
-      actTearForMe: "tear it for me",
+      actTearForMe: "tear a strip for me",
       actWrapBack: "wrap it back up",
       actOpenAll: "open it all",
       actPutBack: "put it back",
 
-      // Recipient strings
       recStackArrive: (n, from) => `${n} gifts${from ? ` from ${from}` : ""}. pick one to open`,
       recRemaining: (n) => `${n} left to open. pick one`,
       recSingleArrive: (from) => `${from ? `${from} wrapped a notebook for you` : "someone wrapped a notebook for you"}`,
@@ -89,7 +85,7 @@
     },
     th: {
       headTitle: "ห่อสมุด ZEQUENZ เป็นของขวัญ",
-      headDesc: "เลือกรุ่นสมุด ZEQUENZ ห่อกระดาษ ผูกริบบิ้น แล้วส่งลิงก์ให้คนรับดึงโบว์และฉีกกระดาษห่อเปิดดูสมุดข้างในด้วยตัวเอง",
+      headDesc: "เลือกรุ่นสมุด ZEQUENZ ห่อกระดาษ ผูกริบบิ้น แล้วส่งลิงก์ให้คนรับดึงโบว์และใช้เมาส์ลากฉีกกระดาษห่อเปิดดูสมุดข้างในด้วยตัวเอง",
       yourStack: "สมุด ZEQUENZ ในกองของขวัญ",
       inTheStack: (n) => `${n} เล่มในกอง`,
       seeStack: "ดูภาพรวมกองของขวัญ",
@@ -102,7 +98,7 @@
       addAnother: "เพิ่มสมุดอีกเล่มในกอง",
       sec1Helper: "สมุดแต่ละเล่มจะถูกห่อแยกชิ้น และส่งรวมกันไปเป็นกองของขวัญ",
       sec2Title: "กระดาษห่อ",
-      sec2Helper: "หรือกด Yours เพื่ออัปโหลดรูปภาพ ลายแพทเทิร์น หรือภาพวาดของคุณเอง",
+      sec2Helper: "หรือกด รูปของคุณ เพื่ออัปโหลดรูปภาพ ลายแพทเทิร์น หรือภาพวาดของคุณเอง",
       yours: "รูปของคุณ",
       sec3Title: "ริบบิ้นและโบว์",
       tieCross: "ผูกไขว้",
@@ -128,13 +124,13 @@
 
       hintBuilderReady: "ของขวัญจะไปถึงมือผู้รับหน้าตาแบบนี้",
       hintStackBuilder: "ของขวัญจะส่งไปเป็นกองแบบนี้ แตะเล่มที่ต้องการแก้ไขได้",
-      hintUntie: "ลองลากดึงปลายริบบิ้นเพื่อแก้โบว์ออก",
-      hintTearStart: "ทีนี้ลองลากนิ้วฉีกกระดาษห่อออกเลย",
-      hintTearMore: "ฉีกต่ออีกนิด เปิดให้เห็นสมุดข้างในเลย",
-      hintRevealedBuilder: "เจอสมุดข้างในแล้ว!",
+      hintUntie: "ใช้เมาส์จับดึงริบบิ้นเพื่อแก้โบว์ออก",
+      hintTearStart: "ใช้เมาส์จิกมุมหรือลากผ่านกระดาษเพื่อฉีกออกได้เลย!",
+      hintTearMore: "ลากเมาส์ฉีกกระดาษส่วนที่เหลือต่อได้เลย",
+      hintRevealedBuilder: "เจอสมุด ZEQUENZ ข้างในแล้ว!",
       actTryOpen: "ลองแกะห่อดู",
       actUntieForMe: "แก้โบว์ให้หน่อย",
-      actTearForMe: "ฉีกกระดาษให้หน่อย",
+      actTearForMe: "ช่วยฉีกให้แผ่นนึง",
       actWrapBack: "ห่อกลับเหมือนเดิม",
       actOpenAll: "แกะทั้งหมดรวดเดียว",
       actPutBack: "วางกลับไปที่กอง",
@@ -157,9 +153,9 @@
   // ==========================================================================
   let lang = "en";
   let appMode = "builder"; // "builder" | "recipient"
-  let stackView = false;   // true when viewing 3D pile
+  let stackView = false;
+  let builderTryOpenMode = false; // true once user clicks "try opening it" in builder
 
-  // Default Gift Factory
   function createGiftFromPreset(presetIdx, variantIdx = 0) {
     const p = CFG.notebookPresets[presetIdx % CFG.notebookPresets.length];
     const paperIds = ["cherries", "gingham-green", "gold-stars", "gingham-red"];
@@ -179,7 +175,7 @@
       presetId: p.id,
       title: p.title,
       author: p.author,
-      aspect: p.aspect || 0.71,
+      aspect: p.aspect || 0.70,
       spineColor: p.spineColor,
       spineTextColor: p.spineTextColor,
       clothColor: p.clothColor,
@@ -190,7 +186,7 @@
       customCoverImg: null,
       paperId: paperIds[variantIdx % paperIds.length],
       customPaperImg: null,
-      tie: "cross", // "cross" | "band" | "none"
+      tie: "cross",
       ribbonId: ribbonIds[variantIdx % ribbonIds.length],
       stickers: defaultStickers,
       to: "",
@@ -202,36 +198,236 @@
   let gifts = [createGiftFromPreset(0, 0)];
   let activeIndex = 0;
 
-  // Unwrapping & Recipient Runtime State
+  function makeFullSheetPoly() {
+    return [
+      { x: 0, y: 0, torn: false, seed: 0 },
+      { x: 1, y: 0, torn: false, seed: 0 },
+      { x: 1, y: 1, torn: false, seed: 0 },
+      { x: 0, y: 1, torn: false, seed: 0 }
+    ];
+  }
+
+  // Real-time Polygon Peel & Tear Unwrap State
   let unwrapState = {
-    stage: "wrapped", // "wrapped" | "untied" | "tearing" | "revealed"
-    untieAnim: 0,     // 0..1
-    tearStep: 0,      // 0..3 (3 = fully revealed)
-    tearPull: 0,      // live drag feedback 0..1
-    scraps: []        // torn paper pieces resting on the desk
+    stage: "wrapped",          // "wrapped" | "untied" | "tearing" | "revealed"
+    ribbonPull: { active: false, dx: 0, dy: 0, progress: 0 },
+    untieSlideAnim: 0,         // 0..1 slide-off animation once bow pops undone
+    paperPolys: [makeFullSheetPoly()], // remaining normalized [0..1] convex polygons on gift
+    takenStickerIndices: [],   // indices of gift.stickers already torn away onto scraps
+    activeTear: null,          // live mouse peel/yank descriptor while dragging
+    scraps: []                 // detached torn polygons resting on desk
   };
 
   let recipientState = {
-    openedIndices: [], // indices placed upright on background shelf
-    currentPick: null  // index currently center-stage (null = looking at stack)
+    openedIndices: [],
+    currentPick: null
   };
 
-  // Preload any coverUrl configured in notebooks-config.js
   const loadedPresetImages = {};
   CFG.notebookPresets.forEach((p) => {
     if (p.coverUrl) {
       const img = new Image();
       img.onload = () => {
         loadedPresetImages[p.id] = img;
-        if (img.naturalWidth && img.naturalHeight) {
-          p.aspect = img.naturalWidth / img.naturalHeight;
-        }
         requestRender();
         renderMiniCoverPreview();
       };
       img.src = p.coverUrl;
     }
   });
+
+  // ==========================================================================
+  // 2D POLYGON CLIPPING, AREA & JAGGED PAPER FIBER GEOMETRY
+  // ==========================================================================
+  function toPixelPoly(normPoly, gw, gh) {
+    return normPoly.map((v) => ({
+      x: v.x * gw,
+      y: v.y * gh,
+      torn: Boolean(v.torn),
+      seed: v.seed || 0
+    }));
+  }
+
+  function toNormPoly(pxPoly, gw, gh) {
+    return pxPoly.map((v) => ({
+      x: v.x / gw,
+      y: v.y / gh,
+      torn: Boolean(v.torn),
+      seed: v.seed || 0
+    }));
+  }
+
+  function dedupePoly(pts) {
+    if (pts.length < 3) return [];
+    const cleaned = [];
+    for (let i = 0; i < pts.length; i++) {
+      const curr = pts[i];
+      const next = pts[(i + 1) % pts.length];
+      // If edge curr->next is near-zero length, skip curr so next's outgoing metadata is kept
+      if (Math.hypot(next.x - curr.x, next.y - curr.y) < 0.6) continue;
+      cleaned.push(curr);
+    }
+    return cleaned.length >= 3 ? cleaned : [];
+  }
+
+  /**
+   * Sutherland–Hodgman half-plane clipper preserving per-edge {torn, seed}
+   * Keeps points where (p.x - mx)*nx + (p.y - my)*ny >= 0
+   */
+  function clipPolygonHalfPlane(polyPx, mx, my, nx, ny, cutSeed) {
+    const out = [];
+    const n = polyPx.length;
+    if (n < 3) return out;
+
+    for (let i = 0; i < n; i++) {
+      const A = polyPx[i];
+      const B = polyPx[(i + 1) % n];
+      const dA = (A.x - mx) * nx + (A.y - my) * ny;
+      const dB = (B.x - mx) * nx + (B.y - my) * ny;
+      const inA = dA >= -1e-4;
+      const inB = dB >= -1e-4;
+
+      if (inA && inB) {
+        out.push({ x: A.x, y: A.y, torn: A.torn, seed: A.seed });
+      } else if (inA && !inB) {
+        out.push({ x: A.x, y: A.y, torn: A.torn, seed: A.seed });
+        const t = dA / (dA - dB);
+        out.push({
+          x: A.x + (B.x - A.x) * t,
+          y: A.y + (B.y - A.y) * t,
+          torn: true,
+          seed: cutSeed
+        });
+      } else if (!inA && inB) {
+        const t = dA / (dA - dB);
+        out.push({
+          x: A.x + (B.x - A.x) * t,
+          y: A.y + (B.y - A.y) * t,
+          torn: A.torn,
+          seed: A.seed
+        });
+      }
+    }
+    return dedupePoly(out);
+  }
+
+  function computePolyArea(poly) {
+    if (!poly || poly.length < 3) return 0;
+    let sum = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      sum += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(sum) * 0.5;
+  }
+
+  function computePolyCentroid(poly) {
+    let cx = 0;
+    let cy = 0;
+    for (let i = 0; i < poly.length; i++) {
+      cx += poly[i].x;
+      cy += poly[i].y;
+    }
+    return { x: cx / poly.length, y: cy / poly.length };
+  }
+
+  function pointInPoly(px, py, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i].x, yi = poly[i].y;
+      const xj = poly[j].x, yj = poly[j].y;
+      const intersect = ((yi > py) !== (yj > py)) &&
+        (px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function distToSegment(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-6) return Math.hypot(px - ax, py - ay);
+    const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+
+  function distToPoly(px, py, poly) {
+    if (pointInPoly(px, py, poly)) return 0;
+    let minD = Infinity;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i];
+      const b = poly[(i + 1) % poly.length];
+      const d = distToSegment(px, py, a.x, a.y, b.x, b.y);
+      if (d < minD) minD = d;
+    }
+    return minD;
+  }
+
+  /**
+   * Traces a clockwise polygon in local pixel coords [0..gw, 0..gh], adding
+   * deterministic multi-frequency fibrous paper teeth along any `torn: true` edge.
+   */
+  function traceJaggedPolyPath(ctx, polyPx, fiberOutset = 0, extraPhase = 0) {
+    if (!polyPx || polyPx.length < 3) return;
+    ctx.beginPath();
+    ctx.moveTo(polyPx[0].x, polyPx[0].y);
+
+    // Check winding sign so outward normal is always truly outward (even if reflected!)
+    let signedArea = 0;
+    for (let i = 0; i < polyPx.length; i++) {
+      const a = polyPx[i];
+      const b = polyPx[(i + 1) % polyPx.length];
+      signedArea += a.x * b.y - b.x * a.y;
+    }
+    const windSign = signedArea >= 0 ? 1 : -1;
+
+    for (let i = 0; i < polyPx.length; i++) {
+      const A = polyPx[i];
+      const B = polyPx[(i + 1) % polyPx.length];
+      const dx = B.x - A.x;
+      const dy = B.y - A.y;
+      const len = Math.hypot(dx, dy);
+
+      if (!A.torn || len < 4) {
+        ctx.lineTo(B.x, B.y);
+        continue;
+      }
+
+      // Outward unit normal for edge A -> B
+      const nx = (dy / len) * windSign;
+      const ny = (-dx / len) * windSign;
+      const steps = Math.max(3, Math.round(len / 4.5));
+      const seed = A.seed || 1.7;
+
+      for (let k = 1; k < steps; k++) {
+        const s = k / steps;
+        const bx = A.x + dx * s;
+        const by = A.y + dy * s;
+        const taper = Math.min(1, Math.min(s, 1 - s) * 5.5);
+
+        // Multi-scale paper deckle & fiber noise
+        const n1 = Math.sin(bx * 0.11 + by * 0.13 + seed) * 3.8;
+        const n2 = Math.cos(bx * 0.29 - by * 0.27 + seed * 2.1) * 2.3;
+        const n3 = Math.sin(bx * 0.78 + by * 0.71 + seed * 3.7 + extraPhase) * 1.4;
+        const offset = (n1 + n2 + n3 + fiberOutset) * taper;
+
+        ctx.lineTo(bx + nx * offset, by + ny * offset);
+      }
+      ctx.lineTo(B.x, B.y);
+    }
+    ctx.closePath();
+  }
+
+  function reflectPointAcrossLine(px, py, mx, my, nx, ny) {
+    const d = (px - mx) * nx + (py - my) * ny;
+    // Slight curl foreshortening (1.82 instead of 2.0) gives natural 3D paper roll!
+    return {
+      x: px - 1.86 * d * nx,
+      y: py - 1.86 * d * ny
+    };
+  }
 
   // ==========================================================================
   // PROCEDURAL TEXTURE & STICKER CACHES
@@ -261,7 +457,6 @@
     if (paperId === "cherries") {
       cx.fillStyle = "#faf0e0";
       cx.fillRect(0, 0, 220, 220);
-      // subtle warm fiber speckles
       cx.fillStyle = "rgba(180, 150, 110, 0.08)";
       for (let i = 0; i < 160; i++) {
         cx.fillRect((i * 73) % 220, (i * 137) % 220, 1.5, 1.5);
@@ -282,13 +477,11 @@
         cx.quadraticCurveTo((ch.sx + ch.x) / 2 + 12, (ch.sy + ch.y) / 2 - 14, ch.x, ch.y - ch.r * 0.6);
         cx.stroke();
 
-        // small leaf at stem tip
         cx.fillStyle = "#4b8b44";
         cx.beginPath();
         cx.ellipse(ch.sx + 6, ch.sy + 4, 8, 4, 0.5, 0, Math.PI * 2);
         cx.fill();
 
-        // painted watercolor red cherry
         const g = cx.createRadialGradient(ch.x - 6, ch.y - 6, 3, ch.x, ch.y, ch.r);
         g.addColorStop(0, "#ec4636");
         g.addColorStop(0.7, "#d6291c");
@@ -298,7 +491,6 @@
         cx.arc(ch.x, ch.y, ch.r, 0, Math.PI * 2);
         cx.fill();
 
-        // soft highlight crescent
         cx.fillStyle = "rgba(255, 240, 230, 0.35)";
         cx.beginPath();
         cx.ellipse(ch.x - ch.r * 0.35, ch.y - ch.r * 0.32, ch.r * 0.24, ch.r * 0.14, -0.6, 0, Math.PI * 2);
@@ -311,24 +503,16 @@
       const stripe = isGreen ? "rgba(154, 194, 84, 0.48)" : "rgba(232, 114, 86, 0.46)";
       const step = 27.5;
       cx.fillStyle = stripe;
-      for (let x = 0; x < 220; x += step * 2) {
-        cx.fillRect(x, 0, step, 220);
-      }
-      for (let y = 0; y < 220; y += step * 2) {
-        cx.fillRect(0, y, 220, step);
-      }
+      for (let x = 0; x < 220; x += step * 2) cx.fillRect(x, 0, step, 220);
+      for (let y = 0; y < 220; y += step * 2) cx.fillRect(0, y, 220, step);
     } else if (paperId === "candy-stripes") {
       cx.fillStyle = "#fcf4f0";
       cx.fillRect(0, 0, 220, 220);
       cx.fillStyle = "#f48888";
-      const w = 22;
-      for (let x = 0; x < 220; x += w * 2) {
-        cx.fillRect(x, 0, w, 220);
-      }
+      for (let x = 0; x < 220; x += 44) cx.fillRect(x, 0, 22, 220);
     } else if (paperId === "gold-stars") {
       cx.fillStyle = "#1d7436";
       cx.fillRect(0, 0, 220, 220);
-      // painterly emerald mottled brush texture
       cx.fillStyle = "rgba(15, 75, 32, 0.25)";
       for (let i = 0; i < 45; i++) {
         cx.beginPath();
@@ -371,15 +555,12 @@
     ctx.restore();
   }
 
-  // Generate crisp vector die-cut sticker canvas
   function getStickerCanvas(type) {
     if (stickerCanvasCache[type]) return stickerCanvasCache[type];
     const c = document.createElement("canvas");
     c.width = 120;
     c.height = 120;
     const cx = c.getContext("2d");
-
-    // Helper for white die-cut backing
     cx.lineJoin = "round";
     cx.lineCap = "round";
 
@@ -419,7 +600,6 @@
       cx.fillStyle = "#f4dfb9";
       roundRectPath(cx, 32, 34, 56, 54, 10);
       cx.fill();
-      // cute bear face spread
       cx.fillStyle = "#9c6234";
       cx.beginPath();
       cx.arc(60, 64, 16, 0, Math.PI * 2);
@@ -451,7 +631,6 @@
         cx.ellipse(60, yy - 2, 35, 10, 0, 0, Math.PI * 2);
         cx.fill();
       });
-      // butter pat
       cx.fillStyle = "#ffe985";
       roundRectPath(cx, 51, 44, 18, 10, 3);
       cx.fill();
@@ -466,14 +645,12 @@
       cx.bezierCurveTo(24, 82, 26, 38, 60, 36);
       cx.bezierCurveTo(94, 38, 96, 82, 60, 96);
       cx.fill();
-      // seeds
       cx.fillStyle = "#f9de87";
       [[-12, 54], [0, 52], [12, 54], [-15, 68], [-4, 67], [8, 68], [-6, 80], [6, 80]].forEach(([dx, sy]) => {
         cx.beginPath();
         cx.ellipse(60 + dx, sy, 1.8, 3, 0, 0, Math.PI * 2);
         cx.fill();
       });
-      // calyx leaves
       cx.fillStyle = "#3f8d3e";
       for (let a = -2; a <= 2; a++) {
         cx.save();
@@ -516,7 +693,6 @@
       cx.arc(60, 60, 37, 0, Math.PI * 2);
       cx.fill();
       cx.stroke();
-      // tiny rose bouquet inside seal
       cx.fillStyle = "#689864";
       cx.beginPath();
       cx.ellipse(46, 63, 10, 5, -0.4, 0, Math.PI * 2);
@@ -529,11 +705,9 @@
       cx.arc(60, 67, 7, 0, Math.PI * 2);
       cx.fill();
     } else if (type === "stamp") {
-      // Perforated Book Post Stamp
       cx.fillStyle = "#ffffff";
       roundRectPath(cx, 22, 14, 76, 92, 4);
       cx.fill();
-      // punch scallops along edge
       cx.globalCompositeOperation = "destination-out";
       for (let x = 26; x <= 94; x += 11) {
         cx.beginPath();
@@ -553,7 +727,6 @@
       cx.lineWidth = 2;
       cx.fillRect(30, 22, 60, 76);
       cx.strokeRect(30, 22, 60, 76);
-      // open book icon + tiny heart
       cx.fillStyle = "#df5363";
       cx.beginPath();
       cx.arc(58, 39, 3.5, 0, Math.PI * 2);
@@ -588,7 +761,6 @@
       cx.textBaseline = "middle";
       cx.fillText("• READ ME •", 60, 60.5);
     } else {
-      // Botanical flowers: forget-me-not, plumeria, hibiscus, lily
       const palettes = {
         "forget-me-not": { petal: "#6898f0", inner: "#9bc0ff", center: "#f7d44c", count: 5 },
         "plumeria": { petal: "#fcfbf7", inner: "#ffe27a", center: "#f5b82e", count: 5 },
@@ -596,7 +768,6 @@
         "lily": { petal: "#d93b78", inner: "#f794b8", center: "#ffe47a", count: 6 }
       };
       const pal = palettes[type] || palettes["forget-me-not"];
-      // white backing
       cx.fillStyle = "#ffffff";
       for (let i = 0; i < pal.count; i++) {
         cx.save();
@@ -607,7 +778,6 @@
         cx.fill();
         cx.restore();
       }
-      // colored petals
       for (let i = 0; i < pal.count; i++) {
         cx.save();
         cx.translate(60, 60);
@@ -656,7 +826,7 @@
   }
 
   // ==========================================================================
-  // NOTEBOOK / BOOK COVER RENDERER
+  // ZEQUENZ NOTEBOOK COVER RENDERER
   // ==========================================================================
   function drawNotebookCover(ctx, gift, x, y, w, h) {
     ctx.save();
@@ -669,7 +839,6 @@
       ctx.fillStyle = gift.clothColor || "#ffffff";
       ctx.fillRect(x, y, w, h);
       ctx.drawImage(customImg, x, y, w, h);
-      // Gentle surface light gradient for natural desk presence
       const sheen = ctx.createLinearGradient(x, y, x + w, y + h);
       sheen.addColorStop(0, "rgba(255,255,255,0.06)");
       sheen.addColorStop(0.5, "rgba(255,255,255,0)");
@@ -680,86 +849,43 @@
       return;
     }
 
-    if (false) {
-      // placeholder branch replaced above
-    } else {
-      // Clothbound / Sample Notebook Cover
-      const bg = gift.clothColor || "#355243";
-      const foil = gift.foilColor || "#dfd0a8";
-      ctx.fillStyle = bg;
-      ctx.fillRect(x, y, w, h);
+    const bg = gift.clothColor || "#a81622";
+    const foil = gift.foilColor || "#f7e4c6";
+    ctx.fillStyle = bg;
+    ctx.fillRect(x, y, w, h);
 
-      // Linen / woven cloth grain
-      ctx.strokeStyle = "rgba(255,255,255,0.035)";
-      ctx.lineWidth = 1;
-      for (let ly = y; ly < y + h; ly += 4) {
-        ctx.beginPath();
-        ctx.moveTo(x, ly);
-        ctx.lineTo(x + w, ly);
-        ctx.stroke();
-      }
-
-      const style = gift.plainCloth ? "linen-gold" : (gift.sampleStyle || "linen-gold");
-      const pad = Math.max(14, w * 0.085);
-
-      if (style === "linen-gold") {
-        ctx.strokeStyle = foil;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(x + pad, y + pad, w - pad * 2, h - pad * 2);
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(x + pad + 4, y + pad + 4, w - (pad + 4) * 2, h - (pad + 4) * 2);
-      } else if (style === "botanical") {
-        // Cream paper label pasted on kraft notebook
-        ctx.fillStyle = "#fbf6eb";
-        roundRectPath(ctx, x + w * 0.17, y + h * 0.16, w * 0.68, h * 0.56, 4);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(63,46,30,0.28)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        // Minimal botanical sprig
-        ctx.strokeStyle = "#526b49";
-        ctx.lineWidth = 1.8;
-        cxLeafSprig(ctx, x + w * 0.51, y + h * 0.57, Math.min(w, h) * 0.12);
-      } else if (style === "celestial") {
-        ctx.strokeStyle = foil;
-        ctx.lineWidth = 1.2;
-        ctx.strokeRect(x + pad, y + pad, w - pad * 2, h - pad * 2);
-        drawFiveStar(ctx, x + w * 0.52, y + h * 0.23, 10, 4, 0, foil, null);
-        ctx.beginPath();
-        ctx.arc(x + w * 0.52, y + h * 0.23, 22, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (style === "terracotta") {
-        // Elastic band on right side of notebook!
-        ctx.fillStyle = "rgba(55, 25, 20, 0.42)";
-        ctx.fillRect(x + w * 0.85, y, w * 0.055, h);
-        ctx.strokeStyle = foil;
-        ctx.lineWidth = 1.2;
-        roundRectPath(ctx, x + w * 0.16, y + h * 0.20, w * 0.60, h * 0.34, 6);
-        ctx.stroke();
-      }
-
-      // Cover Typography
-      const textCol = style === "botanical" ? "#3b2c1e" : foil;
-      ctx.fillStyle = textCol;
-      ctx.textAlign = "center";
-      const titleFontSize = Math.max(12, Math.round(w * 0.082));
-      ctx.font = `500 ${titleFontSize}px "Newsreader", Georgia, "Noto Serif Thai", serif`;
-      const lines = wrapLines(ctx, (gift.title || "A NOTEBOOK").toUpperCase(), w * 0.62);
-      const startY = style === "celestial" ? y + h * 0.42 : y + h * 0.34;
-      lines.slice(0, 3).forEach((ln, idx) => {
-        ctx.fillText(ln, x + w * 0.51, startY + idx * (titleFontSize * 1.24));
-      });
-
-      if (gift.author) {
-        ctx.font = `italic ${Math.max(9, Math.round(w * 0.045))}px "Newsreader", Georgia, serif`;
-        ctx.globalAlpha = 0.82;
-        const subY = style === "botanical" ? y + h * 0.66 : y + h * 0.83;
-        ctx.fillText(gift.author.slice(0, 32), x + w * 0.51, subY);
-        ctx.globalAlpha = 1;
-      }
+    ctx.strokeStyle = "rgba(255,255,255,0.035)";
+    ctx.lineWidth = 1;
+    for (let ly = y; ly < y + h; ly += 4) {
+      ctx.beginPath();
+      ctx.moveTo(x, ly);
+      ctx.lineTo(x + w, ly);
+      ctx.stroke();
     }
 
-    // Hardcover left spine hinge groove & specular sheen
+    const pad = Math.max(14, w * 0.085);
+    ctx.strokeStyle = foil;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + pad, y + pad, w - pad * 2, h - pad * 2);
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(x + pad + 4, y + pad + 4, w - (pad + 4) * 2, h - (pad + 4) * 2);
+
+    ctx.fillStyle = foil;
+    ctx.textAlign = "center";
+    const titleFontSize = Math.max(12, Math.round(w * 0.076));
+    ctx.font = `500 ${titleFontSize}px "Newsreader", Georgia, "Noto Serif Thai", serif`;
+    const lines = wrapLines(ctx, (gift.title || "ZEQUENZ").toUpperCase(), w * 0.62);
+    lines.slice(0, 3).forEach((ln, idx) => {
+      ctx.fillText(ln, x + w * 0.51, y + h * 0.36 + idx * (titleFontSize * 1.24));
+    });
+
+    if (gift.author) {
+      ctx.font = `italic ${Math.max(9, Math.round(w * 0.042))}px "Newsreader", Georgia, serif`;
+      ctx.globalAlpha = 0.82;
+      ctx.fillText(gift.author.slice(0, 34), x + w * 0.51, y + h * 0.83);
+      ctx.globalAlpha = 1;
+    }
+
     const spineW = Math.max(8, w * 0.048);
     const sg = ctx.createLinearGradient(x, y, x + spineW * 1.7, y);
     sg.addColorStop(0, "rgba(255,255,255,0.22)");
@@ -770,20 +896,6 @@
     ctx.fillRect(x, y, spineW * 1.7, h);
 
     ctx.restore();
-  }
-
-  function cxLeafSprig(ctx, cx, cy, size) {
-    ctx.beginPath();
-    ctx.moveTo(cx, cy + size * 0.7);
-    ctx.quadraticCurveTo(cx + 2, cy, cx, cy - size * 0.7);
-    ctx.stroke();
-    [-0.35, 0.05, 0.4].forEach((t, i) => {
-      const dir = i % 2 === 0 ? -1 : 1;
-      ctx.fillStyle = "rgba(82, 107, 73, 0.75)";
-      ctx.beginPath();
-      ctx.ellipse(cx + dir * size * 0.28, cy + t * size, size * 0.26, size * 0.11, dir * 0.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
   }
 
   function wrapLines(ctx, text, maxW) {
@@ -804,7 +916,7 @@
   }
 
   // ==========================================================================
-  // RIBBON & BOW RENDERING HELPERS
+  // RIBBON & INTERACTIVE BOW RENDERING
   // ==========================================================================
   function getRibbonSpec(ribbonId) {
     return CFG.ribbons.find((r) => r.id === ribbonId) || CFG.ribbons[0];
@@ -821,7 +933,6 @@
       y = y - thickness / 2;
     }
 
-    // Soft cast shadow on wrapping paper
     ctx.fillStyle = "rgba(17, 17, 20, 0.16)";
     ctx.fillRect(x, y + 2.5, len, thickness);
 
@@ -851,12 +962,13 @@
       ctx.fillStyle = spec.color;
       ctx.globalAlpha = 0.55;
       for (let gx = x; gx < x + len; gx += 12) {
-        cxFillClamped(ctx, gx, y, 6, thickness, x, x + len);
+        const sx = Math.max(gx, x);
+        const ex = Math.min(gx + 6, x + len);
+        if (ex > sx) ctx.fillRect(sx, y, ex - sx, thickness);
       }
       ctx.fillRect(x, y + thickness * 0.28, len, thickness * 0.44);
       ctx.globalAlpha = 1;
     } else {
-      // Satin gradient with woven stitched edges
       const g = ctx.createLinearGradient(0, y, 0, y + thickness);
       g.addColorStop(0, spec.dark);
       g.addColorStop(0.18, spec.edge);
@@ -870,22 +982,21 @@
     ctx.restore();
   }
 
-  function cxFillClamped(ctx, gx, y, gw, gh, minX, maxX) {
-    const sx = Math.max(gx, minX);
-    const ex = Math.min(gx + gw, maxX);
-    if (ex > sx) ctx.fillRect(sx, y, ex - sx, gh);
-  }
-
-  function drawBowAndTag(ctx, gift, spec, cx, cy, scale = 1) {
+  function drawBowAndTag(ctx, gift, spec, cx, cy, scale = 1, pullInfo = null) {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.scale(scale, scale);
 
     const isTwine = spec.type.startsWith("twine");
     const strokeW = isTwine ? 5.5 : 15;
+    const pullP = pullInfo && pullInfo.active ? pullInfo.progress : 0;
+    const pullDx = pullInfo && pullInfo.active ? pullInfo.dx / scale : 0;
+    const pullDy = pullInfo && pullInfo.active ? pullInfo.dy / scale : 0;
 
-    // Hanging Kraft Gift Tag (attached via thin string from knot)
+    // Hanging Kraft Gift Tag (swings slightly when ribbon is pulled!)
     ctx.save();
+    const tagSwing = pullP * 0.22;
+    ctx.rotate(tagSwing);
     ctx.strokeStyle = "#cbb38c";
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -895,12 +1006,10 @@
 
     ctx.translate(46, 36);
     ctx.rotate(-0.12);
-    // Tag drop shadow
     ctx.shadowColor = "rgba(20, 16, 10, 0.22)";
     ctx.shadowBlur = 7;
     ctx.shadowOffsetY = 3;
 
-    // Tag chamfered shape
     ctx.fillStyle = "#f4ebd9";
     ctx.beginPath();
     ctx.moveTo(0, -14);
@@ -916,7 +1025,6 @@
     ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Grommet eyelet
     ctx.fillStyle = "#b5956b";
     ctx.beginPath();
     ctx.arc(0, 3, 3.4, 0, Math.PI * 2);
@@ -926,7 +1034,6 @@
     ctx.arc(0, 3, 1.6, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tag Handwriting: "for [To]" / "from [From]"
     ctx.fillStyle = "#2b2623";
     ctx.textAlign = "left";
     const toStr = (gift.to || "").trim();
@@ -945,16 +1052,23 @@
     }
     ctx.restore();
 
-    // Ribbon Tails
+    // Ribbon Tails — right tail stretches directly toward live mouse cursor as you pull!
     ctx.save();
     ctx.shadowColor = "rgba(17, 17, 20, 0.22)";
     ctx.shadowBlur = 6;
     ctx.shadowOffsetY = 3;
 
-    [
-      { cpx: -26, cpy: 36, ex: -44, ey: 78 },
-      { cpx: 18, cpy: 38, ex: 26, ey: 82 }
-    ].forEach((tail) => {
+    const tails = [
+      { cpx: -26 - pullP * 10, cpy: 36 + pullP * 18, ex: -44 - pullP * 16, ey: 78 + pullP * 28 },
+      {
+        cpx: 18 + pullDx * 0.42,
+        cpy: 38 + pullDy * 0.42,
+        ex: 26 + pullDx * 0.88,
+        ey: 82 + pullDy * 0.88
+      }
+    ];
+
+    tails.forEach((tail) => {
       ctx.strokeStyle = spec.color;
       ctx.lineWidth = strokeW * 0.85;
       ctx.lineCap = isTwine ? "round" : "butt";
@@ -970,15 +1084,17 @@
       }
     });
 
-    // Bow Loops (Left & Right)
+    // Bow Loops shrink physically as ribbon tails are pulled!
+    const loopScale = Math.max(0.14, 1 - pullP * 0.85);
     [
       { dir: -1, rot: -0.22 },
       { dir: 1, rot: 0.18 }
     ].forEach(({ dir, rot }) => {
       ctx.save();
       ctx.rotate(rot);
+      ctx.scale(loopScale, loopScale);
       ctx.strokeStyle = spec.color;
-      ctx.lineWidth = strokeW * 0.9;
+      ctx.lineWidth = (strokeW * 0.9) / Math.max(0.45, loopScale);
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.bezierCurveTo(dir * 48, -36, dir * 64, 24, 0, 4);
@@ -990,7 +1106,7 @@
         ctx.stroke();
       } else if (spec.type === "twine-stripe") {
         ctx.strokeStyle = spec.light;
-        ctx.lineWidth = strokeW * 0.85;
+        ctx.lineWidth = (strokeW * 0.85) / Math.max(0.45, loopScale);
         ctx.setLineDash([5, 5]);
         ctx.stroke();
         ctx.setLineDash([]);
@@ -998,9 +1114,16 @@
       ctx.restore();
     });
 
-    // Center Knot
     ctx.fillStyle = spec.dark || spec.color;
-    roundRectPath(ctx, -strokeW * 0.52, -strokeW * 0.48, strokeW * 1.04, strokeW * 0.96, 4);
+    const knotScale = 1 - pullP * 0.3;
+    roundRectPath(
+      ctx,
+      -strokeW * 0.52 * knotScale,
+      -strokeW * 0.48 * knotScale,
+      strokeW * 1.04 * knotScale,
+      strokeW * 0.96 * knotScale,
+      4
+    );
     ctx.fill();
     ctx.restore();
 
@@ -1029,7 +1152,7 @@
     const scene = document.getElementById("stageScene");
     const rect = scene.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = Math.max(300, Math.min(720, rect.width));
+    const cw = Math.max(300, Math.min(760, rect.width));
     const ch = Math.max(280, Math.min(640, rect.height));
     canvas.style.width = cw + "px";
     canvas.style.height = ch + "px";
@@ -1053,13 +1176,11 @@
     const H = canvas.height / dpr;
     ctx.clearRect(0, 0, W, H);
 
-    // 1. Background Shelved Spines (in Recipient multi-gift flow)
     if (appMode === "recipient" && recipientState.openedIndices.length > 0) {
       const inStackView = recipientState.currentPick === null;
       drawShelvedSpines(ctx, W, H, inStackView);
     }
 
-    // 2. Check if showing 3D Isometric Stack View
     const showStack =
       (appMode === "builder" && stackView && gifts.length > 1) ||
       (appMode === "recipient" && recipientState.currentPick === null && getUnopenedRecipientIndices().length > 0 && gifts.length > 1);
@@ -1072,17 +1193,15 @@
       return;
     }
 
-    // If all shelved in recipient mode, center the shelf nicely
     if (appMode === "recipient" && recipientState.currentPick === null && getUnopenedRecipientIndices().length === 0) {
       return;
     }
 
-    // 3. Single Gift Stage Geometry
     const gift = getActiveGift();
-    const aspect = Math.max(0.58, Math.min(0.9, gift.aspect || 0.71));
-    const maxH = H * 0.78;
-    const maxW = W * 0.68;
-    let gh = Math.min(maxH, 420);
+    const aspect = Math.max(0.58, Math.min(0.9, gift.aspect || 0.70));
+    const maxH = H * 0.76;
+    const maxW = W * 0.64;
+    let gh = Math.min(maxH, 415);
     let gw = gh * aspect;
     if (gw > maxW) {
       gw = maxW;
@@ -1093,97 +1212,106 @@
     const gy = (H - gh) / 2 + (appMode === "recipient" && recipientState.openedIndices.length > 0 ? 22 : 0);
     lastGiftRect = { x: gx, y: gy, w: gw, h: gh };
 
-    // 4. Desk Torn Paper Scraps (behind the book when tearing/revealed)
+    // 1. Detached Torn Paper Scraps on Desk (underneath/around the notebook)
     if (unwrapState.scraps.length > 0) {
       drawDeskScraps(ctx, gift, gx, gy, gw, gh);
     }
 
-    // 5. Drop Shadow under Gift / Notebook
+    // 2. Book / Package Drop Shadow
     ctx.save();
     ctx.shadowColor = "rgba(17, 17, 20, 0.24)";
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 12;
     ctx.fillStyle = "#ffffff";
-    roundRectPath(ctx, gx, gy, gw, gh, 5);
+    const rRight = Math.max(5, Math.min(13, gw * 0.042));
+    roundBookPath(ctx, gx, gy, gw, gh, 3, rRight);
     ctx.fill();
     ctx.restore();
 
-    // 6. Base Notebook Cover (visible when tearing or revealed)
-    if (unwrapState.stage !== "wrapped") {
+    // 3. Always render ZEQUENZ Notebook Cover underneath once untied/tearing/revealed!
+    if (unwrapState.stage !== "wrapped" || gift.tie === "none") {
       drawNotebookCover(ctx, gift, gx, gy, gw, gh);
     }
 
-    // 7. Wrapping Paper Layer (clipped to remaining untorn region!)
+    // 4. Wrapping Paper Polygons + Live Peel/Yank Flap
     if (unwrapState.stage !== "revealed") {
-      drawWrappedPaperLayer(ctx, gift, gx, gy, gw, gh);
+      drawInteractiveWrappingPaper(ctx, gift, gx, gy, gw, gh);
     }
 
-    // 8. Ribbon & Tag (either wrapped on gift, animating off, or resting untied on desk)
+    // 5. Ribbon & Tag (wrapped, live pulling, sliding off, or resting untied on desk)
     if (gift.tie !== "none") {
       const spec = getRibbonSpec(gift.ribbonId);
       if (unwrapState.stage === "wrapped") {
-        drawWrappedRibbon(ctx, gift, spec, gx, gy, gw, gh, unwrapState.untieAnim);
+        drawWrappedRibbon(ctx, gift, spec, gx, gy, gw, gh);
       } else {
-        drawDiscardedRibbonOnDesk(ctx, gift, spec, gx + gw + 26, gy + gh * 0.62);
+        drawDiscardedRibbonOnDesk(ctx, gift, spec, gx + gw + 28, gy + gh * 0.62);
       }
     }
   }
 
-  function drawWrappedPaperLayer(ctx, gift, gx, gy, gw, gh) {
+  /**
+   * Renders all remaining paper polygons on the gift PLUS the live folded/yanked piece
+   * following the user's cursor in real time!
+   */
+  function drawInteractiveWrappingPaper(ctx, gift, gx, gy, gw, gh) {
     const tile = getPaperTile(gift.paperId, gift.customPaperImg);
     const pattern = ctx.createPattern(tile, "repeat");
+    const active = unwrapState.activeTear;
 
+    // 1. Draw stationary remaining polygons clipped to notebook silhouette
     ctx.save();
-    // Clip to gift rounded rect first
-    roundRectPath(ctx, gx, gy, gw, gh, 5);
+    const rRight = Math.max(5, Math.min(13, gw * 0.042));
+    roundBookPath(ctx, gx, gy, gw, gh, 3, rRight);
     ctx.clip();
 
-    // Determine diagonal tear line based on tearStep + live tearPull
-    const effectiveProgress = Math.min(0.95, unwrapState.tearStep * 0.30 + unwrapState.tearPull * 0.24);
-
-    if (effectiveProgress > 0.01) {
-      // Remaining wrapping paper sits in top-left corner, ripped along a jagged diagonal!
-      const diagSpan = gw + gh;
-      const cutDist = diagSpan * (1 - effectiveProgress * 0.88);
-      const pts = buildJaggedDiagonal(gx, gy, gw, gh, cutDist, 18);
-
-      ctx.beginPath();
-      ctx.moveTo(gx - 4, gy - 4);
-      pts.forEach((p) => ctx.lineTo(p.x, p.y));
-      ctx.closePath();
-      ctx.clip();
-
-      // Draw paper pattern + crinkle shading + stickers inside remaining region
-      fillPaperAndCrinkles(ctx, pattern, gift, gx, gy, gw, gh);
-
-      // Draw realistic white fibrous torn inner paper lip along jagged edge!
-      ctx.strokeStyle = "#f7f3ea";
-      ctx.lineWidth = 7;
-      ctx.lineJoin = "bevel";
-      ctx.beginPath();
-      pts.forEach((p, idx) => {
-        if (idx === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
-      });
-      ctx.stroke();
-
-      ctx.strokeStyle = "rgba(40, 30, 20, 0.16)";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    } else {
-      fillPaperAndCrinkles(ctx, pattern, gift, gx, gy, gw, gh);
-    }
-
+    unwrapState.paperPolys.forEach((normPoly, idx) => {
+      if (active && active.polyIdx === idx) {
+        if (active.keptPx && active.keptPx.length >= 3) {
+          drawAttachedPaperPoly(ctx, pattern, gift, active.keptPx, gx, gy, gw, gh, active.tornStickerSet);
+        }
+      } else {
+        const pxPoly = toPixelPoly(normPoly, gw, gh);
+        drawAttachedPaperPoly(ctx, pattern, gift, pxPoly, gx, gy, gw, gh, null);
+      }
+    });
     ctx.restore();
+
+    // 2. Draw Live Peeled or Yanked Flap ABOVE book clip so it can extend outside book bounds!
+    if (active && active.tornPx && active.tornPx.length >= 3) {
+      if (active.style === "peel") {
+        drawReflectedPeelFlap(ctx, pattern, active, gx, gy, gw, gh);
+      } else {
+        drawYankedPaperChunk(ctx, pattern, gift, active, gx, gy, gw, gh);
+      }
+    }
   }
 
-  function fillPaperAndCrinkles(ctx, pattern, gift, gx, gy, gw, gh) {
+  function drawAttachedPaperPoly(ctx, pattern, gift, polyPx, gx, gy, gw, gh, excludeStickerSet) {
+    const hasTorn = polyPx.some((v) => v.torn);
+
     ctx.save();
     ctx.translate(gx, gy);
+
+    // Subtle lift shadow cast by torn wrapping paper onto the exposed ZEQUENZ cover
+    if (hasTorn) {
+      ctx.save();
+      ctx.shadowColor = "rgba(18, 14, 10, 0.24)";
+      ctx.shadowBlur = 6;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = "#f7f3ea";
+      traceJaggedPolyPath(ctx, polyPx, 4.4, 0);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Clip to printed top paper layer
+    traceJaggedPolyPath(ctx, polyPx, 0, 1.8);
+    ctx.clip();
+
     ctx.fillStyle = pattern;
     ctx.fillRect(0, 0, gw, gh);
 
-    // Subtle paper crease marks where ribbon sat (visible after untying!)
+    // Faint ribbon crease indentation after untying
     if (unwrapState.stage !== "wrapped" && gift.tie !== "none") {
       ctx.fillStyle = "rgba(0, 0, 0, 0.045)";
       ctx.fillRect(gw * 0.36 - 7, 0, 14, gh);
@@ -1192,8 +1320,8 @@
       }
     }
 
-    // Realistic corner wrapping fold creases & 3D edge bevel
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.32)";
+    // Corner wrapping creases
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.30)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, 0); ctx.lineTo(26, 26);
@@ -1202,25 +1330,29 @@
     ctx.moveTo(gw, gh); ctx.lineTo(gw - 26, gh - 26);
     ctx.stroke();
 
-    // Soft directional shading across wrapped package
     const shade = ctx.createLinearGradient(0, 0, gw, gh);
-    shade.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+    shade.addColorStop(0, "rgba(255, 255, 255, 0.15)");
     shade.addColorStop(0.5, "rgba(255, 255, 255, 0)");
     shade.addColorStop(1, "rgba(15, 12, 8, 0.12)");
     ctx.fillStyle = shade;
     ctx.fillRect(0, 0, gw, gh);
 
-    // Inner edge vignette so wrapped corners feel crisp & tactile
-    ctx.strokeStyle = "rgba(20, 16, 12, 0.12)";
+    ctx.strokeStyle = "rgba(20, 16, 12, 0.11)";
     ctx.lineWidth = 2;
     ctx.strokeRect(1, 1, gw - 2, gh - 2);
 
-    // Draw Stickers placed on the wrapping paper
-    gift.stickers.forEach((st) => {
+    // Stickers still attached to this polygon
+    gift.stickers.forEach((st, sIdx) => {
+      if (unwrapState.takenStickerIndices.includes(sIdx)) return;
+      if (excludeStickerSet && excludeStickerSet.has(sIdx)) return;
+      const sx = st.x * gw;
+      const sy = st.y * gh;
+      if (!pointInPoly(sx, sy, polyPx) && distToPoly(sx, sy, polyPx) > 10) return;
+
       const sc = getStickerCanvas(st.type);
       const size = Math.max(46, gw * 0.19);
       ctx.save();
-      ctx.translate(st.x * gw, st.y * gh);
+      ctx.translate(sx, sy);
       ctx.rotate((st.rot * Math.PI) / 180);
       ctx.shadowColor = "rgba(30, 20, 10, 0.24)";
       ctx.shadowBlur = 3;
@@ -1232,29 +1364,116 @@
     ctx.restore();
   }
 
-  function buildJaggedDiagonal(gx, gy, gw, gh, cutDist, segments) {
-    // Intersect x + y = cutDist (in local coords) with rectangle [0..gw, 0..gh]
-    const pStart = cutDist <= gh ? { x: 0, y: cutDist } : { x: cutDist - gh, y: gh };
-    const pEnd = cutDist <= gw ? { x: cutDist, y: 0 } : { x: gw, y: cutDist - gw };
-    const pts = [];
-    if (pStart.x > 0) pts.push({ x: gx, y: gy + gh });
-    for (let i = 0; i <= segments; i++) {
-      const t = i / segments;
-      const bx = pStart.x + (pEnd.x - pStart.x) * t;
-      const by = pStart.y + (pEnd.y - pStart.y) * t;
-      const jag = (i > 0 && i < segments) ? Math.sin(i * 4.7 + cutDist * 0.05) * 7 + Math.cos(i * 9.3) * 4 : 0;
-      pts.push({ x: gx + bx + jag, y: gy + by + jag });
-    }
-    if (pEnd.y > 0) pts.push({ x: gx + gw, y: gy });
-    return pts;
+  /**
+   * Draws the live origami reflected flap (cream backside + cylindrical curl shadow + torn fibers)
+   */
+  function drawReflectedPeelFlap(ctx, pattern, active, gx, gy, gw, gh) {
+    const { tornPx, mx, my, ux, uy } = active;
+    const reflected = tornPx.map((v) => {
+      const rp = reflectPointAcrossLine(v.x, v.y, mx, my, ux, uy);
+      return { x: rp.x, y: rp.y, torn: v.torn, seed: v.seed };
+    });
+
+    ctx.save();
+    ctx.translate(gx, gy);
+
+    // Realistic elevated curl shadow cast onto remaining wrapping paper & book
+    ctx.save();
+    ctx.shadowColor = "rgba(15, 12, 8, 0.30)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetX = ux * 6;
+    ctx.shadowOffsetY = uy * 6 + 5;
+    ctx.fillStyle = "#f7f3ea";
+    traceJaggedPolyPath(ctx, reflected, 3.8, 0.7);
+    ctx.fill();
+    ctx.restore();
+
+    // Inner Cream Paper Backing + 3D Cylindrical Curl Lighting
+    ctx.save();
+    traceJaggedPolyPath(ctx, reflected, 0, 2.2);
+    ctx.clip();
+
+    ctx.fillStyle = "#f3ede0";
+    ctx.fillRect(-gw, -gh, gw * 3, gh * 3);
+
+    // Subtle 8% print bleed-through on inner side of gift paper
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = pattern;
+    ctx.fillRect(-gw, -gh, gw * 3, gh * 3);
+    ctx.globalAlpha = 1;
+
+    // Cylindrical paper roll highlight & crease shading perpendicular to fold line
+    const gradSpan = 130;
+    const cg = ctx.createLinearGradient(
+      mx,
+      my,
+      mx + ux * gradSpan,
+      my + uy * gradSpan
+    );
+    cg.addColorStop(0, "rgba(65, 52, 36, 0.22)");
+    cg.addColorStop(0.16, "rgba(255, 253, 248, 0.65)");
+    cg.addColorStop(0.48, "rgba(245, 238, 224, 0.05)");
+    cg.addColorStop(1, "rgba(50, 40, 28, 0.14)");
+    ctx.fillStyle = cg;
+    ctx.fillRect(-gw, -gh, gw * 3, gh * 3);
+
+    ctx.restore();
+    ctx.restore();
   }
 
-  function drawWrappedRibbon(ctx, gift, spec, gx, gy, gw, gh, untieOffset) {
+  /**
+   * Draws a pinched & yanked paper chunk translating & tilting directly with the mouse cursor
+   */
+  function drawYankedPaperChunk(ctx, pattern, gift, active, gx, gy, gw, gh) {
+    const { tornPx, dx, dy, rot, pivotX, pivotY, tornStickerSet } = active;
+
     ctx.save();
-    if (untieOffset > 0) {
-      ctx.translate(untieOffset * 140, untieOffset * 90);
-      ctx.rotate(untieOffset * 0.28);
-      ctx.globalAlpha = Math.max(0, 1 - untieOffset * 0.85);
+    ctx.translate(gx + pivotX + dx, gy + pivotY + dy);
+    ctx.rotate(rot);
+    ctx.translate(-pivotX, -pivotY);
+
+    // Lifted hand shadow
+    ctx.save();
+    ctx.shadowColor = "rgba(17, 15, 12, 0.28)";
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 9;
+    ctx.fillStyle = "#f7f3ea";
+    traceJaggedPolyPath(ctx, tornPx, 4.4, 0.4);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    traceJaggedPolyPath(ctx, tornPx, 0, 1.9);
+    ctx.clip();
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, gw, gh);
+
+    // Stickers riding along on the yanked scrap!
+    if (tornStickerSet) {
+      tornStickerSet.forEach((sIdx) => {
+        const st = gift.stickers[sIdx];
+        if (!st) return;
+        const sc = getStickerCanvas(st.type);
+        const size = Math.max(46, gw * 0.19);
+        ctx.save();
+        ctx.translate(st.x * gw, st.y * gh);
+        ctx.rotate((st.rot * Math.PI) / 180);
+        ctx.drawImage(sc, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      });
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawWrappedRibbon(ctx, gift, spec, gx, gy, gw, gh) {
+    ctx.save();
+    const slide = unwrapState.untieSlideAnim;
+    if (slide > 0) {
+      ctx.translate(slide * 155, slide * 95);
+      ctx.rotate(slide * 0.32);
+      ctx.globalAlpha = Math.max(0, 1 - slide * 0.88);
     }
 
     const vx = gx + gw * 0.36;
@@ -1264,9 +1483,9 @@
     drawRibbonStrip(ctx, spec, vx, gy, gh, thick, false);
     if (gift.tie === "cross") {
       drawRibbonStrip(ctx, spec, gx, hy, gw, thick, true);
-      drawBowAndTag(ctx, gift, spec, vx, hy, Math.min(1.05, gw / 285));
+      drawBowAndTag(ctx, gift, spec, vx, hy, Math.min(1.05, gw / 285), unwrapState.ribbonPull);
     } else if (gift.tie === "band") {
-      drawBowAndTag(ctx, gift, spec, vx, hy, Math.min(0.95, gw / 305));
+      drawBowAndTag(ctx, gift, spec, vx, hy, Math.min(0.95, gw / 305), unwrapState.ribbonPull);
     }
 
     ctx.restore();
@@ -1294,7 +1513,6 @@
       ctx.setLineDash([]);
     }
 
-    // Small tag still tied along the discarded ribbon!
     ctx.translate(-4, -12);
     ctx.rotate(-0.68);
     ctx.fillStyle = "#f4ebd9";
@@ -1311,40 +1529,50 @@
     const pattern = ctx.createPattern(tile, "repeat");
 
     unwrapState.scraps.forEach((sc) => {
+      const polyPx = toPixelPoly(sc.normPoly, gw * sc.scale, gh * sc.scale);
+      if (polyPx.length < 3) return;
+      const cent = computePolyCentroid(polyPx);
+
       ctx.save();
-      ctx.translate(gx + sc.ox * gw, gy + sc.oy * gh);
+      ctx.translate(gx + sc.deskX * gw, gy + sc.deskY * gh);
       ctx.rotate(sc.rot);
+      ctx.translate(-cent.x, -cent.y);
 
-      ctx.shadowColor = "rgba(17, 17, 20, 0.16)";
-      ctx.shadowBlur = 12;
-      ctx.shadowOffsetY = 5;
+      ctx.save();
+      ctx.shadowColor = "rgba(17, 17, 20, 0.15)";
+      ctx.shadowBlur = 11;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = "#f6f2e8";
+      traceJaggedPolyPath(ctx, polyPx, 3.6, 0.3);
+      ctx.fill();
+      ctx.restore();
 
-      ctx.beginPath();
-      sc.poly.forEach((pt, idx) => {
-        if (idx === 0) ctx.moveTo(pt[0], pt[1]);
-        else ctx.lineTo(pt[0], pt[1]);
-      });
-      ctx.closePath();
-
+      ctx.save();
+      traceJaggedPolyPath(ctx, polyPx, 0, 1.5);
+      ctx.clip();
       if (sc.backside) {
-        ctx.fillStyle = "#efeae0";
-        ctx.fill();
+        ctx.fillStyle = "#f1ebe0";
+        ctx.fillRect(0, 0, gw, gh);
+        ctx.globalAlpha = 0.08;
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, gw, gh);
+        ctx.globalAlpha = 1;
       } else {
         ctx.fillStyle = pattern;
-        ctx.fill();
-        ctx.strokeStyle = "#f7f3ea";
-        ctx.lineWidth = 3.5;
-        ctx.stroke();
+        ctx.fillRect(0, 0, gw, gh);
+        if (sc.stickers && sc.stickers.length > 0) {
+          sc.stickers.forEach((st) => {
+            const sCanvas = getStickerCanvas(st.type);
+            const size = Math.max(38, gw * 0.16);
+            ctx.save();
+            ctx.translate(st.x * gw * sc.scale, st.y * gh * sc.scale);
+            ctx.rotate((st.rot * Math.PI) / 180);
+            ctx.drawImage(sCanvas, -size / 2, -size / 2, size, size);
+            ctx.restore();
+          });
+        }
       }
-
-      // Draw any sticker carried onto this torn scrap!
-      if (sc.sticker) {
-        const sCanvas = getStickerCanvas(sc.sticker.type);
-        ctx.shadowColor = "rgba(25, 16, 8, 0.22)";
-        ctx.shadowBlur = 2;
-        ctx.drawImage(sCanvas, -22, -18, 44, 44);
-      }
-
+      ctx.restore();
       ctx.restore();
     });
   }
@@ -1359,7 +1587,6 @@
     const centerX = W * 0.5;
     const boxThickness = 36;
 
-    // Ground contact shadow under whole pile
     ctx.save();
     const sg = ctx.createRadialGradient(centerX, baseY + 14, 20, centerX, baseY + 14, 210);
     sg.addColorStop(0, "rgba(17, 17, 20, 0.22)");
@@ -1370,7 +1597,6 @@
     ctx.fill();
     ctx.restore();
 
-    // Draw from bottom of stack to top of stack
     for (let s = count - 1; s >= 0; s--) {
       const giftIdx = indices[s];
       const g = gifts[giftIdx];
@@ -1383,7 +1609,6 @@
       const hd = 64 * scale;
       const cx = centerX + yawShift;
 
-      // Isometric diamond corners: Top, Right, Bottom, Left
       const pTop = { x: cx - 18 * scale, y: yOff - hd };
       const pRight = { x: cx + hw, y: yOff - 10 * scale };
       const pBottom = { x: cx + 18 * scale, y: yOff + hd };
@@ -1392,7 +1617,6 @@
       const tile = getPaperTile(g.paperId, g.customPaperImg);
       const pat = ctx.createPattern(tile, "repeat");
 
-      // Left-Front Side Face
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(pLeft.x, pLeft.y);
@@ -1406,7 +1630,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Right-Front Side Face (darker folded end)
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(pBottom.x, pBottom.y);
@@ -1420,7 +1643,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Top Face
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(pTop.x, pTop.y);
@@ -1434,7 +1656,6 @@
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Isometric Ribbon on Top & Sides
       if (g.tie !== "none") {
         const spec = getRibbonSpec(g.ribbonId);
         const midL = lerpPt(pTop, pLeft, 0.52);
@@ -1455,13 +1676,11 @@
         }
         ctx.stroke();
 
-        // Mini bow on top box
         const knot = lerpPt(midT, midB, 0.52);
         drawBowAndTag(ctx, g, spec, knot.x, knot.y, 0.52 * scale);
       }
       ctx.restore();
 
-      // Store bounding polygon for clicking a box in the stack
       stackHitBoxes.push({
         giftIdx,
         minX: pLeft.x,
@@ -1482,7 +1701,6 @@
     const startX = allDone ? (W - totalW) / 2 : (inStackView ? (W - totalW) / 2 : W * 0.22 - totalW / 2);
     const topY = allDone ? (H - spineH) / 2 : 34;
 
-    // Shelf shadow
     ctx.save();
     const sg = ctx.createRadialGradient(startX + totalW / 2, topY + spineH + 3, 6, startX + totalW / 2, topY + spineH + 3, totalW * 0.9 + 28);
     sg.addColorStop(0, "rgba(17, 17, 20, 0.34)");
@@ -1499,10 +1717,9 @@
       const sx = startX + i * (spineW + gap);
       ctx.save();
       roundRectPath(ctx, sx, topY, spineW, spineH, 3);
-      ctx.fillStyle = g.spineColor || g.clothColor || "#2c4674";
+      ctx.fillStyle = g.spineColor || g.clothColor || "#a81622";
       ctx.fill();
 
-      // Cylindrical spine highlight
       const lg = ctx.createLinearGradient(sx, topY, sx + spineW, topY);
       lg.addColorStop(0, "rgba(0,0,0,0.22)");
       lg.addColorStop(0.3, "rgba(255,255,255,0.18)");
@@ -1511,19 +1728,17 @@
       ctx.fillStyle = lg;
       ctx.fill();
 
-      // Cream spine label
       ctx.fillStyle = "#f9f4e8";
       roundRectPath(ctx, sx + 4, topY + 20, spineW - 8, spineH * 0.56, 2);
       ctx.fill();
 
-      // Vertical spine title
       ctx.translate(sx + spineW / 2, topY + 20 + (spineH * 0.56) / 2);
       ctx.rotate(Math.PI / 2);
       ctx.fillStyle = "#22252e";
       ctx.font = `600 9.5px "Caveat", "Mali", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText((g.title || "Notebook").slice(0, 18), 0, 0);
+      ctx.fillText((g.title || "ZEQUENZ").replace(/^ZEQUENZ\s+/i, "").slice(0, 18), 0, 0);
       ctx.restore();
     });
   }
@@ -1533,20 +1748,24 @@
   }
 
   // ==========================================================================
-  // UNWRAPPING STATE TRANSITIONS & SCRAP GENERATION
+  // UNWRAPPING PHYSICS TRANSITIONS & POLYGON TEAR COMMIT
   // ==========================================================================
   function resetUnwrapState() {
+    builderTryOpenMode = false;
     unwrapState = {
       stage: "wrapped",
-      untieAnim: 0,
-      tearStep: 0,
-      tearPull: 0,
+      ribbonPull: { active: false, dx: 0, dy: 0, progress: 0 },
+      untieSlideAnim: 0,
+      paperPolys: [makeFullSheetPoly()],
+      takenStickerIndices: [],
+      activeTear: null,
       scraps: []
     };
   }
 
-  function triggerUntie() {
+  function completeRibbonUntie() {
     const gift = getActiveGift();
+    unwrapState.ribbonPull = { active: false, dx: 0, dy: 0, progress: 0 };
     if (gift.tie === "none") {
       unwrapState.stage = "untied";
       syncUnderStageUI();
@@ -1558,14 +1777,14 @@
 
     const start = performance.now();
     function step(now) {
-      const t = Math.min(1, (now - start) / 360);
-      unwrapState.untieAnim = 1 - Math.pow(1 - t, 3);
+      const t = Math.min(1, (now - start) / 300);
+      unwrapState.untieSlideAnim = 1 - Math.pow(1 - t, 3);
       renderStage();
       if (t < 1) {
         requestAnimationFrame(step);
       } else {
         unwrapState.stage = "untied";
-        unwrapState.untieAnim = 0;
+        unwrapState.untieSlideAnim = 0;
         syncUnderStageUI();
         renderStage();
       }
@@ -1573,44 +1792,171 @@
     requestAnimationFrame(step);
   }
 
-  function triggerNextTearStep() {
-    if (unwrapState.stage === "wrapped") {
-      const gift = getActiveGift();
-      if (gift.tie === "none") unwrapState.stage = "untied";
-      else return;
+  /**
+   * Computes live kept & torn polygons for current cursor drag (p0 -> p1 in local [0..gw, 0..gh])
+   */
+  function updateLiveTearGeometry(tear, lx1, ly1) {
+    const { gw, gh } = { gw: lastGiftRect.w, gh: lastGiftRect.h };
+    const dx = lx1 - tear.lx0;
+    const dy = ly1 - tear.ly0;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 5) return false;
+
+    const ux = dx / dist;
+    const uy = dy / dist;
+    const basePx = tear.basePx;
+
+    // Lock peel vs yank style once drag exceeds 8px
+    if (!tear.styleLocked && dist >= 8) {
+      const cent = computePolyCentroid(basePx);
+      const radialDot = (tear.lx0 - cent.x) * ux + (tear.ly0 - cent.y) * uy;
+      tear.style = radialDot > Math.max(gw, gh) * 0.14 ? "yank" : "peel";
+      tear.styleLocked = true;
     }
-    if (unwrapState.stage === "revealed") return;
+
+    let minProj = Infinity;
+    let maxProj = -Infinity;
+    basePx.forEach((v) => {
+      const p = v.x * ux + v.y * uy;
+      if (p < minProj) minProj = p;
+      if (p > maxProj) maxProj = p;
+    });
+
+    let keptPx, tornPx, cutS;
+
+    if (tear.style === "peel") {
+      // Origami Fold-Back Peel: crease advances from trailing edge minProj toward cursor
+      const p1Proj = lx1 * ux + ly1 * uy;
+      const rawAdvance = (p1Proj - minProj) * 0.76;
+      const targetS = Math.min(maxProj + 6, Math.max(minProj + 6, minProj + rawAdvance));
+      // Ratchet tear forward slightly so already-torn fibers don't magically heal backward
+      tear.maxAdvance = Math.max(tear.maxAdvance || 0, targetS - minProj);
+      cutS = minProj + Math.max(targetS - minProj, tear.maxAdvance * 0.85);
+
+      const mx = ux * cutS;
+      const my = uy * cutS;
+      keptPx = clipPolygonHalfPlane(basePx, mx, my, ux, uy, tear.seed);
+      tornPx = clipPolygonHalfPlane(basePx, mx, my, -ux, -uy, tear.seed);
+
+      tear.mx = mx;
+      tear.my = my;
+      tear.ux = ux;
+      tear.uy = uy;
+    } else {
+      // Pinch & Yank Outward: jagged tear opens behind pinch point & chunk moves with cursor
+      const p0Proj = tear.lx0 * ux + tear.ly0 * uy;
+      cutS = Math.max(minProj - 6, Math.min(maxProj - 14, p0Proj - 18 - Math.min(60, dist * 0.28)));
+      const mx = ux * cutS;
+      const my = uy * cutS;
+      keptPx = clipPolygonHalfPlane(basePx, mx, my, -ux, -uy, tear.seed);
+      tornPx = clipPolygonHalfPlane(basePx, mx, my, ux, uy, tear.seed);
+
+      const cent = computePolyCentroid(basePx);
+      const cross = (tear.lx0 - cent.x) * uy - (tear.ly0 - cent.y) * ux;
+      tear.dx = dx;
+      tear.dy = dy;
+      tear.pivotX = tear.lx0;
+      tear.pivotY = tear.ly0;
+      tear.rot = Math.max(-0.38, Math.min(0.38, cross * 0.000018 * dist));
+    }
+
+    tear.keptPx = keptPx;
+    tear.tornPx = tornPx;
+    tear.pullDist = dist;
+    tear.releaseSideX = ux;
+    tear.releaseSideY = uy;
+
+    // Identify stickers carried on the torn portion
+    const gift = getActiveGift();
+    const carried = new Set();
+    if (tornPx.length >= 3) {
+      gift.stickers.forEach((st, sIdx) => {
+        if (unwrapState.takenStickerIndices.includes(sIdx)) return;
+        if (pointInPoly(st.x * gw, st.y * gh, tornPx)) {
+          carried.add(sIdx);
+        }
+      });
+    }
+    tear.tornStickerSet = carried;
+    return true;
+  }
+
+  /**
+   * Commits the live tear when mouse is released (or pulled completely across the gift)
+   */
+  function commitActiveTear() {
+    const tear = unwrapState.activeTear;
+    unwrapState.activeTear = null;
+    if (!tear || !tear.tornPx || tear.tornPx.length < 3) return;
+
+    const { w: gw, h: gh } = lastGiftRect;
+    const tornNorm = toNormPoly(tear.tornPx, gw, gh);
+    const tornArea = computePolyArea(tornNorm);
+
+    // Ignore accidental tiny clicks (< 1.8% of book area)
+    if (tornArea < 0.018 && tear.pullDist < 22) {
+      return;
+    }
 
     audio.playPaperTear();
-    unwrapState.tearStep += 1;
-    unwrapState.tearPull = 0;
-
     const gift = getActiveGift();
-    const stepIdx = unwrapState.tearStep;
 
-    // Add realistic torn paper scrap on the desk around the notebook!
-    const scrapPresets = [
-      {
-        ox: -0.26, oy: 0.48, rot: -0.22, backside: false,
-        poly: [[-56, -95], [34, -110], [52, -32], [28, 86], [-48, 110], [-68, 18]],
-        sticker: gift.stickers[0] || null
-      },
-      {
-        ox: 0.48, oy: -0.10, rot: 0.14, backside: false,
-        poly: [[-65, -36], [58, -42], [72, 20], [18, 36], [-54, 24]],
-        sticker: gift.stickers[1] || null
-      },
-      {
-        ox: -0.12, oy: -0.08, rot: -0.08, backside: true,
-        poly: [[-28, -42], [24, -46], [18, 34], [-22, 42]],
-        sticker: null
-      }
-    ];
-    if (scrapPresets[stepIdx - 1]) {
-      unwrapState.scraps.push(scrapPresets[stepIdx - 1]);
+    // Collect stickers attached to this torn piece
+    const scrapStickers = [];
+    if (tear.tornStickerSet) {
+      tear.tornStickerSet.forEach((sIdx) => {
+        if (!unwrapState.takenStickerIndices.includes(sIdx)) {
+          unwrapState.takenStickerIndices.push(sIdx);
+          scrapStickers.push(gift.stickers[sIdx]);
+        }
+      });
     }
 
-    if (unwrapState.tearStep >= 3) {
+    // Place detached scrap organically on the desk around the notebook perimeter
+    const scrapIdx = unwrapState.scraps.length;
+    const sideAngle = Math.atan2(tear.releaseSideY || 0.3, tear.releaseSideX || -0.8);
+    const sideX = Math.cos(sideAngle) >= 0 ? 1.24 + (scrapIdx % 2) * 0.08 : -0.26 - (scrapIdx % 2) * 0.08;
+    const sideY = Math.max(-0.08, Math.min(0.92, 0.25 + Math.sin(sideAngle) * 0.35 + ((scrapIdx * 0.23) % 0.4) - 0.15));
+
+    if (unwrapState.scraps.length < 6) {
+      unwrapState.scraps.push({
+        normPoly: tornNorm,
+        deskX: sideX,
+        deskY: sideY,
+        rot: ((scrapIdx % 2 === 0 ? -1 : 1) * 0.18) + (Math.random() - 0.5) * 0.22,
+        scale: 0.78,
+        backside: tear.style === "peel" && scrapIdx % 3 === 1,
+        stickers: scrapStickers
+      });
+    }
+
+    // Update remaining paper polygons on the gift
+    const keptNorm = tear.keptPx && tear.keptPx.length >= 3 ? toNormPoly(tear.keptPx, gw, gh) : [];
+    const keptArea = computePolyArea(keptNorm);
+    if (keptArea >= 0.025) {
+      unwrapState.paperPolys.splice(tear.polyIdx, 1, keptNorm);
+    } else {
+      unwrapState.paperPolys.splice(tear.polyIdx, 1);
+    }
+
+    // Check total remaining wrapped area
+    const totalLeft = unwrapState.paperPolys.reduce((acc, p) => acc + computePolyArea(p), 0);
+    if (totalLeft < 0.095 || unwrapState.paperPolys.length === 0) {
+      // Pop any last tiny corner sliver off onto the desk and reveal the ZEQUENZ notebook!
+      unwrapState.paperPolys.forEach((rem) => {
+        if (unwrapState.scraps.length < 6) {
+          unwrapState.scraps.push({
+            normPoly: rem,
+            deskX: -0.24,
+            deskY: 0.14,
+            rot: -0.28,
+            scale: 0.76,
+            backside: true,
+            stickers: []
+          });
+        }
+      });
+      unwrapState.paperPolys = [];
       unwrapState.stage = "revealed";
       audio.playSoftThud();
     } else {
@@ -1618,15 +1964,79 @@
     }
 
     syncUnderStageUI();
-    requestRender();
+  }
+
+  /**
+   * Smoothly animates a physical peel across the largest remaining polygon when
+   * the user clicks the helper button ("tear a strip for me" / "open it all")
+   */
+  function animateAssistedPeel(fullClear = false) {
+    if (unwrapState.stage === "wrapped") {
+      const gift = getActiveGift();
+      if (gift.tie === "none") unwrapState.stage = "untied";
+      else return;
+    }
+    if (unwrapState.stage === "revealed" || unwrapState.paperPolys.length === 0) return;
+
+    // Pick largest remaining polygon
+    let bestIdx = 0;
+    let bestArea = -1;
+    unwrapState.paperPolys.forEach((p, idx) => {
+      const a = computePolyArea(p);
+      if (a > bestArea) {
+        bestArea = a;
+        bestIdx = idx;
+      }
+    });
+
+    const { w: gw, h: gh } = lastGiftRect;
+    const basePx = toPixelPoly(unwrapState.paperPolys[bestIdx], gw, gh);
+    const vStart = basePx[0];
+    const cent = computePolyCentroid(basePx);
+    const dirX = cent.x - vStart.x;
+    const dirY = cent.y - vStart.y;
+    const dLen = Math.max(1, Math.hypot(dirX, dirY));
+    const ux = dirX / dLen;
+    const uy = dirY / dLen;
+
+    const travel = fullClear ? Math.hypot(gw, gh) * 1.35 : Math.hypot(gw, gh) * 0.68;
+    const tear = {
+      polyIdx: bestIdx,
+      basePx,
+      lx0: vStart.x,
+      ly0: vStart.y,
+      style: "peel",
+      styleLocked: true,
+      seed: Math.random() * 100 + 1,
+      maxAdvance: 0
+    };
+    unwrapState.activeTear = tear;
+
+    const start = performance.now();
+    const dur = 310;
+    function frame(now) {
+      const t = Math.min(1, (now - start) / dur);
+      const ease = 1 - Math.pow(1 - t, 2.4);
+      updateLiveTearGeometry(tear, vStart.x + ux * travel * ease, vStart.y + uy * travel * ease);
+      audio.playTearGrain(0.55);
+      renderStage();
+      if (t < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        commitActiveTear();
+        renderStage();
+      }
+    }
+    requestAnimationFrame(frame);
   }
 
   // ==========================================================================
-  // POINTER INTERACTIONS ON CANVAS (Stickers, Stack, Untie, Tear)
+  // POINTER INTERACTIONS ON CANVAS (Stickers, Stack, Live Ribbon & Live Tear)
   // ==========================================================================
   let dragMode = null; // null | "sticker" | "untie" | "tear"
   let dragStickerIdx = -1;
   let dragStart = { x: 0, y: 0 };
+  let lastPointerPos = { x: 0, y: 0, time: 0 };
   let dragMoved = false;
 
   function getCanvasCoords(e) {
@@ -1646,11 +2056,35 @@
     return -1;
   }
 
+  function findPaperPolyNear(lx, ly, tolerancePx = 28) {
+    const { w: gw, h: gh } = lastGiftRect;
+    // Direct inside hit first
+    for (let i = unwrapState.paperPolys.length - 1; i >= 0; i--) {
+      const pxPoly = toPixelPoly(unwrapState.paperPolys[i], gw, gh);
+      if (pointInPoly(lx, ly, pxPoly)) return { idx: i, pxPoly };
+    }
+    // Near-boundary grab (makes grabbing corners/torn edges effortless!)
+    let best = null;
+    let bestD = tolerancePx;
+    for (let i = unwrapState.paperPolys.length - 1; i >= 0; i--) {
+      const pxPoly = toPixelPoly(unwrapState.paperPolys[i], gw, gh);
+      const d = distToPoly(lx, ly, pxPoly);
+      if (d <= bestD) {
+        bestD = d;
+        best = { idx: i, pxPoly };
+      }
+    }
+    return best;
+  }
+
   canvas.addEventListener("pointermove", (e) => {
     const pt = getCanvasCoords(e);
+    const now = performance.now();
+    const dt = Math.max(4, now - lastPointerPos.time);
+    const stepDist = Math.hypot(pt.x - lastPointerPos.x, pt.y - lastPointerPos.y);
+    const velocity = stepDist / dt; // px / ms
 
     if (!dragMode) {
-      // Hover cursor feedback
       const showStack =
         (appMode === "builder" && stackView && gifts.length > 1) ||
         (appMode === "recipient" && recipientState.currentPick === null && gifts.length > 1);
@@ -1662,24 +2096,25 @@
       }
 
       const gift = getActiveGift();
-      const inside =
-        pt.x >= lastGiftRect.x &&
-        pt.x <= lastGiftRect.x + lastGiftRect.w &&
-        pt.y >= lastGiftRect.y &&
-        pt.y <= lastGiftRect.y + lastGiftRect.h;
+      const lx = pt.x - lastGiftRect.x;
+      const ly = pt.y - lastGiftRect.y;
 
-      if (appMode === "builder" && unwrapState.stage === "wrapped" && findStickerAt(gift, pt.x, pt.y) >= 0) {
+      if (appMode === "builder" && unwrapState.stage === "wrapped" && !builderTryOpenMode && findStickerAt(gift, pt.x, pt.y) >= 0) {
         canvas.dataset.over = "true";
-      } else if (unwrapState.stage !== "revealed" && inside) {
+      } else if (unwrapState.stage === "wrapped" && gift.tie !== "none") {
+        const inside = lx >= -15 && lx <= lastGiftRect.w + 25 && ly >= -15 && ly <= lastGiftRect.h + 25;
+        canvas.dataset.over = inside ? "true" : "false";
+      } else if (unwrapState.stage !== "revealed" && findPaperPolyNear(lx, ly, 24)) {
         canvas.dataset.over = "true";
       } else {
         canvas.dataset.over = "false";
       }
+      lastPointerPos = { x: pt.x, y: pt.y, time: now };
       return;
     }
 
-    const dist = Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y);
-    if (dist > 5) dragMoved = true;
+    const totalDist = Math.hypot(pt.x - dragStart.x, pt.y - dragStart.y);
+    if (totalDist > 5) dragMoved = true;
 
     if (dragMode === "sticker") {
       const gift = getActiveGift();
@@ -1690,39 +2125,82 @@
         requestRender();
       }
     } else if (dragMode === "untie") {
-      unwrapState.untieAnim = Math.min(0.85, dist / 140);
+      const dx = pt.x - dragStart.x;
+      const dy = pt.y - dragStart.y;
+      const pullP = Math.min(1, totalDist / 115);
+      unwrapState.ribbonPull = { active: true, dx, dy, progress: pullP };
+      if (stepDist > 2.5) {
+        audio.playRibbonGrain(Math.min(1, velocity * 0.65));
+      }
       requestRender();
-      if (dist > 95) {
+
+      if (totalDist >= 115) {
         dragMode = null;
         canvas.dataset.pulling = "false";
-        triggerUntie();
+        completeRibbonUntie();
       }
     } else if (dragMode === "tear") {
-      unwrapState.tearPull = Math.min(1, dist / 110);
-      requestRender();
-      if (dist > 85) {
-        dragStart = pt;
-        triggerNextTearStep();
-        if (unwrapState.stage === "revealed") {
-          dragMode = null;
-          canvas.dataset.pulling = "false";
+      const lx = pt.x - lastGiftRect.x;
+      const ly = pt.y - lastGiftRect.y;
+
+      // If user started slightly outside paper and slashed into a polygon, latch onto it!
+      if (!unwrapState.activeTear) {
+        const hit = findPaperPolyNear(lx, ly, 16);
+        if (hit) {
+          unwrapState.activeTear = {
+            polyIdx: hit.idx,
+            basePx: hit.pxPoly,
+            lx0: lx,
+            ly0: ly,
+            style: "peel",
+            styleLocked: false,
+            seed: Math.random() * 100 + 1,
+            maxAdvance: 0
+          };
         }
       }
+
+      if (unwrapState.activeTear) {
+        const prevAdv = unwrapState.activeTear.maxAdvance || 0;
+        const prevPull = unwrapState.activeTear.pullDist || 0;
+        const changed = updateLiveTearGeometry(unwrapState.activeTear, lx, ly);
+
+        if (changed && stepDist > 2.2) {
+          const grew = (unwrapState.activeTear.maxAdvance || 0) > prevAdv + 1.5 ||
+            (unwrapState.activeTear.style === "yank" && unwrapState.activeTear.pullDist > prevPull + 1.5);
+          if (grew) {
+            audio.playTearGrain(Math.min(1, 0.22 + velocity * 0.55));
+          }
+        }
+
+        // If the entire polygon has been peeled completely off, detach it cleanly mid-drag!
+        if (unwrapState.activeTear.keptPx && unwrapState.activeTear.keptPx.length < 3 && unwrapState.activeTear.pullDist > 55) {
+          commitActiveTear();
+          dragStart = pt;
+          if (unwrapState.stage === "revealed") {
+            dragMode = null;
+            canvas.dataset.pulling = "false";
+          }
+        }
+
+        requestRender();
+      }
     }
+
+    lastPointerPos = { x: pt.x, y: pt.y, time: now };
   });
 
   canvas.addEventListener("pointerdown", (e) => {
     const pt = getCanvasCoords(e);
     dragStart = pt;
+    lastPointerPos = { x: pt.x, y: pt.y, time: performance.now() };
     dragMoved = false;
 
-    // 1. Check 3D Stack clicks
     const showStack =
       (appMode === "builder" && stackView && gifts.length > 1) ||
       (appMode === "recipient" && recipientState.currentPick === null && gifts.length > 1);
 
     if (showStack) {
-      // Topmost rendered box is last in stackHitBoxes
       for (let i = stackHitBoxes.length - 1; i >= 0; i--) {
         const b = stackHitBoxes[i];
         if (pt.x >= b.minX && pt.x <= b.maxX && pt.y >= b.minY && pt.y <= b.maxY) {
@@ -1748,8 +2226,8 @@
 
     const gift = getActiveGift();
 
-    // 2. Builder Sticker Drag / Rotate
-    if (appMode === "builder" && unwrapState.stage === "wrapped") {
+    // Builder Sticker Move/Rotate (only before clicking "try opening it")
+    if (appMode === "builder" && unwrapState.stage === "wrapped" && !builderTryOpenMode) {
       const sIdx = findStickerAt(gift, pt.x, pt.y);
       if (sIdx >= 0) {
         dragMode = "sticker";
@@ -1760,24 +2238,53 @@
       }
     }
 
-    // 3. Interactive Ribbon Untie or Paper Tear
-    const inside =
-      pt.x >= lastGiftRect.x - 20 &&
-      pt.x <= lastGiftRect.x + lastGiftRect.w + 40 &&
-      pt.y >= lastGiftRect.y - 20 &&
-      pt.y <= lastGiftRect.y + lastGiftRect.h + 20;
+    if (unwrapState.stage === "revealed") return;
 
-    if (!inside || unwrapState.stage === "revealed") return;
+    const lx = pt.x - lastGiftRect.x;
+    const ly = pt.y - lastGiftRect.y;
 
+    // 1. Untie Ribbon with Mouse Drag
     if (unwrapState.stage === "wrapped" && gift.tie !== "none") {
-      dragMode = "untie";
-      canvas.dataset.pulling = "true";
-      canvas.setPointerCapture(e.pointerId);
-    } else {
-      if (unwrapState.stage === "wrapped" && gift.tie === "none") {
-        unwrapState.stage = "untied";
+      const nearGift = lx >= -25 && lx <= lastGiftRect.w + 45 && ly >= -25 && ly <= lastGiftRect.h + 45;
+      if (nearGift) {
+        builderTryOpenMode = true;
+        dragMode = "untie";
+        unwrapState.ribbonPull = { active: true, dx: 0, dy: 0, progress: 0 };
+        canvas.dataset.pulling = "true";
+        canvas.setPointerCapture(e.pointerId);
+        syncUnderStageUI();
       }
+      return;
+    }
+
+    // 2. Real-Time Paper Peel & Tear with Mouse Drag!
+    if (unwrapState.stage === "wrapped" && gift.tie === "none") {
+      unwrapState.stage = "untied";
+      builderTryOpenMode = true;
+      syncUnderStageUI();
+    }
+
+    const hit = findPaperPolyNear(lx, ly, 32);
+    const nearStage = lx >= -50 && lx <= lastGiftRect.w + 50 && ly >= -50 && ly <= lastGiftRect.h + 50;
+    if (hit || nearStage) {
       dragMode = "tear";
+      if (hit) {
+        // Clamp start point inside/on boundary so edge grabs anchor cleanly
+        const clampedX = Math.max(0, Math.min(lastGiftRect.w, lx));
+        const clampedY = Math.max(0, Math.min(lastGiftRect.h, ly));
+        unwrapState.activeTear = {
+          polyIdx: hit.idx,
+          basePx: hit.pxPoly,
+          lx0: clampedX,
+          ly0: clampedY,
+          style: "peel",
+          styleLocked: false,
+          seed: Math.random() * 100 + 1,
+          maxAdvance: 0
+        };
+      } else {
+        unwrapState.activeTear = null;
+      }
       canvas.dataset.pulling = "true";
       canvas.setPointerCapture(e.pointerId);
     }
@@ -1791,11 +2298,9 @@
       const st = gift.stickers[dragStickerIdx];
       if (st) {
         if (!dragMoved) {
-          // Tap to rotate sticker!
           st.rot = (st.rot + 24) % 360;
           audio.playTap(640, 0.035);
         } else if (st.x < -0.04 || st.x > 1.04 || st.y < -0.04 || st.y > 1.04) {
-          // Dragged off the gift edge -> remove sticker!
           gift.stickers.splice(dragStickerIdx, 1);
           audio.playStickerPop(true);
           syncBuilderSidebar();
@@ -1804,16 +2309,16 @@
         }
       }
     } else if (dragMode === "untie") {
-      if (unwrapState.untieAnim > 0.35) {
-        triggerUntie();
+      if (unwrapState.ribbonPull.progress >= 0.58) {
+        completeRibbonUntie();
       } else {
-        unwrapState.untieAnim = 0;
+        // Spring bow back if barely pulled
+        unwrapState.ribbonPull = { active: false, dx: 0, dy: 0, progress: 0 };
+        audio.playTap(420, 0.03);
       }
     } else if (dragMode === "tear") {
-      if (!dragMoved || unwrapState.tearPull > 0.25) {
-        triggerNextTearStep();
-      } else {
-        unwrapState.tearPull = 0;
+      if (unwrapState.activeTear) {
+        commitActiveTear();
       }
     }
 
@@ -1844,7 +2349,6 @@
   }
 
   function buildStaticSwatches() {
-    // 1. Official ZEQUENZ Notebook Presets (8 collections)
     const presetGrid = document.getElementById("presetGrid");
     presetGrid.innerHTML = "";
     CFG.notebookPresets.forEach((p) => {
@@ -1903,7 +2407,6 @@
       presetGrid.appendChild(btn);
     });
 
-    // 2. Paper Swatches
     const paperGrid = document.getElementById("paperGrid");
     paperGrid.innerHTML = "";
     CFG.papers.forEach((p) => {
@@ -1930,7 +2433,6 @@
       paperGrid.appendChild(btn);
     });
 
-    // "Yours" custom paper upload swatch
     const yoursBtn = document.createElement("button");
     yoursBtn.type = "button";
     yoursBtn.className = "paper-swatch paper-yours";
@@ -1941,7 +2443,6 @@
     });
     paperGrid.appendChild(yoursBtn);
 
-    // 3. Ribbon Swatches
     const ribbonGrid = document.getElementById("ribbonGrid");
     ribbonGrid.innerHTML = "";
     CFG.ribbons.forEach((r) => {
@@ -1970,7 +2471,6 @@
       ribbonGrid.appendChild(btn);
     });
 
-    // 4. Sticker Tiles (13 stickers)
     const stickerGrid = document.getElementById("stickerGrid");
     stickerGrid.innerHTML = "";
     CFG.stickers.forEach((s) => {
@@ -1987,9 +2487,8 @@
 
       btn.addEventListener("click", () => {
         const g = gifts[activeIndex];
-        if (unwrapState.stage !== "wrapped") resetUnwrapState();
+        if (unwrapState.stage !== "wrapped" || builderTryOpenMode) resetUnwrapState();
         stackView = false;
-        // Place at a pleasant organic spot avoiding center knot
         const spots = [
           [0.24, 0.22], [0.76, 0.24], [0.24, 0.74], [0.75, 0.72],
           [0.22, 0.48], [0.78, 0.50], [0.54, 0.18], [0.54, 0.80]
@@ -2023,7 +2522,6 @@
   function syncBuilderSidebar() {
     const g = gifts[activeIndex];
 
-    // Stack Section (visible when >= 2 notebooks)
     const stackSec = document.getElementById("stackSection");
     if (gifts.length > 1) {
       stackSec.hidden = false;
@@ -2090,30 +2588,25 @@
       stackSec.hidden = true;
     }
 
-    // Presets active ring
     document.querySelectorAll(".preset-card").forEach((el) => {
       el.dataset.on = String(!g.customCoverImg && el.dataset.presetId === g.presetId);
     });
 
-    // Cloth toggle label
     document.getElementById("btnClothToggle").textContent =
       g.plainCloth ? t("usePresetCover") : t("useCloth");
 
-    // Title & Author fields
     const titleIn = document.getElementById("inputBookTitle");
     const authorIn = document.getElementById("inputBookAuthor");
     if (document.activeElement !== titleIn) titleIn.value = g.title;
     if (document.activeElement !== authorIn) authorIn.value = g.author;
     renderMiniCoverPreview();
 
-    // Paper active state
     const pObj = CFG.papers.find((p) => p.id === g.paperId);
     document.getElementById("pickedPaperName").textContent = pObj ? pObj.name : t("yours");
     document.querySelectorAll(".paper-swatch").forEach((el) => {
       el.dataset.on = String(el.dataset.paperId === g.paperId);
     });
 
-    // Ribbon & Tie active state
     const rObj = getRibbonSpec(g.ribbonId);
     document.getElementById("pickedRibbonName").textContent =
       g.tie === "none" ? t("tieNone") : rObj.name;
@@ -2127,12 +2620,10 @@
       el.dataset.on = String(el.dataset.ribbonId === g.ribbonId && g.tie !== "none");
     });
 
-    // Stickers count
     document.getElementById("stickerCountLabel").textContent = t("stickersOn", g.stickers.length);
     document.getElementById("btnClearStickers").style.visibility =
       g.stickers.length > 0 ? "visible" : "hidden";
 
-    // Tag & Note inputs
     document.getElementById("tagInputsWrap").dataset.off = String(g.tie === "none");
     const inTo = document.getElementById("inputTo");
     const inFrom = document.getElementById("inputFrom");
@@ -2180,23 +2671,13 @@
       }
 
       const g = getActiveGift();
-      if (unwrapState.stage === "wrapped") {
+      if (unwrapState.stage === "wrapped" && !builderTryOpenMode) {
         hintEl.textContent = t("hintBuilderReady");
         addAction(t("actTryOpen"), () => {
-          if (g.tie !== "none") {
-            hintEl.textContent = t("hintUntie");
-            actionsEl.innerHTML = "";
-            addAction(t("actUntieForMe"), triggerUntie);
-            addAction(t("actWrapBack"), () => {
-              resetUnwrapState();
-              syncUnderStageUI();
-              requestRender();
-            });
-          } else {
-            unwrapState.stage = "untied";
-            syncUnderStageUI();
-            requestRender();
-          }
+          builderTryOpenMode = true;
+          if (g.tie === "none") unwrapState.stage = "untied";
+          syncUnderStageUI();
+          requestRender();
         });
         if (gifts.length > 1) {
           addAction(t("seeStack"), () => {
@@ -2207,9 +2688,17 @@
             requestRender();
           });
         }
+      } else if (unwrapState.stage === "wrapped" && builderTryOpenMode) {
+        hintEl.textContent = t("hintUntie");
+        addAction(t("actUntieForMe"), completeRibbonUntie);
+        addAction(t("actWrapBack"), () => {
+          resetUnwrapState();
+          syncUnderStageUI();
+          requestRender();
+        });
       } else if (unwrapState.stage === "untied" || unwrapState.stage === "tearing") {
-        hintEl.textContent = unwrapState.tearStep === 0 ? t("hintTearStart") : t("hintTearMore");
-        addAction(t("actTearForMe"), triggerNextTearStep);
+        hintEl.textContent = unwrapState.scraps.length === 0 ? t("hintTearStart") : t("hintTearMore");
+        addAction(t("actTearForMe"), () => animateAssistedPeel(false));
         addAction(t("actWrapBack"), () => {
           resetUnwrapState();
           syncUnderStageUI();
@@ -2229,16 +2718,11 @@
     // ==================== RECIPIENT UNDER-STAGE ====================
     const unopened = getUnopenedRecipientIndices();
 
-    // Looking at stack (or all shelved)
     if (recipientState.currentPick === null) {
       if (unopened.length === 0) {
         hintEl.textContent = t("recAllShelved");
-        addAction(t("actWrapAgain"), () => {
-          enterRecipientMode();
-        });
-        addAction(t("actWrapForSomeone"), () => {
-          switchMode("builder");
-        });
+        addAction(t("actWrapAgain"), enterRecipientMode);
+        addAction(t("actWrapForSomeone"), () => switchMode("builder"));
         return;
       }
 
@@ -2261,22 +2745,19 @@
       return;
     }
 
-    // Single gift picked in Recipient mode
     const g = getActiveGift();
     if (unwrapState.stage === "wrapped") {
       if (g.tie !== "none") {
         hintEl.textContent = t("hintUntie");
-        addAction(t("actUntieForMe"), triggerUntie);
+        addAction(t("actUntieForMe"), completeRibbonUntie);
       } else {
         hintEl.textContent = t("hintTearStart");
-        addAction(t("actTearForMe"), triggerNextTearStep);
+        addAction(t("actTearForMe"), () => animateAssistedPeel(false));
       }
       addAction(t("actOpenAll"), () => {
         if (g.tie !== "none") audio.playRibbonSlide();
         unwrapState.stage = "untied";
-        triggerNextTearStep();
-        setTimeout(triggerNextTearStep, 160);
-        setTimeout(triggerNextTearStep, 320);
+        animateAssistedPeel(true);
       });
       if (gifts.length > 1) {
         addAction(t("actPutBack"), () => {
@@ -2287,8 +2768,8 @@
         });
       }
     } else if (unwrapState.stage === "untied" || unwrapState.stage === "tearing") {
-      hintEl.textContent = unwrapState.tearStep === 0 ? t("hintTearStart") : t("hintTearMore");
-      addAction(t("actTearForMe"), triggerNextTearStep);
+      hintEl.textContent = unwrapState.scraps.length === 0 ? t("hintTearStart") : t("hintTearMore");
+      addAction(t("actTearForMe"), () => animateAssistedPeel(false));
       addAction(t("actWrapAgain"), () => {
         resetUnwrapState();
         syncUnderStageUI();
@@ -2330,7 +2811,6 @@
           }
           audio.playSoftThud();
           if (remainingAfterThis.length === 1) {
-            // Bring last remaining wrapped notebook directly forward with Book 1 on shelf behind!
             recipientState.currentPick = remainingAfterThis[0];
           } else {
             recipientState.currentPick = null;
@@ -2418,12 +2898,12 @@
         gifts = arr.map((item) => ({
           uid: "g_" + Math.random().toString(36).slice(2, 8),
           presetId: item.p || CFG.notebookPresets[0].id,
-          title: item.t || "Notebook",
+          title: item.t || "ZEQUENZ Notebook",
           author: item.a || "",
-          aspect: item.asp || 0.71,
-          spineColor: item.sc || "#4a5d4e",
-          clothColor: item.cc || "#4a5d4e",
-          foilColor: item.fc || "#dfd0a8",
+          aspect: item.asp || 0.70,
+          spineColor: item.sc || "#a81622",
+          clothColor: item.cc || "#a81622",
+          foilColor: item.fc || "#f7e4c6",
           sampleStyle: item.ss || "linen-gold",
           plainCloth: Boolean(item.pc),
           customCoverImg: null,
@@ -2450,7 +2930,6 @@
   // WIRE DOM EVENTS
   // ==========================================================================
   function bindEvents() {
-    // Sound toggle
     document.getElementById("btnSound").addEventListener("click", () => {
       const on = audio.toggle();
       document.getElementById("btnSound").setAttribute("aria-pressed", String(on));
@@ -2458,13 +2937,11 @@
       document.getElementById("iconSoundOff").style.display = on ? "none" : "";
     });
 
-    // Mode toggle (Builder <-> Recipient)
     document.getElementById("btnModeToggle").addEventListener("click", () => {
       audio.playTap(560, 0.04);
       switchMode(appMode === "builder" ? "recipient" : "builder");
     });
 
-    // Language toggle (EN <-> TH)
     document.getElementById("btnLangToggle").addEventListener("click", () => {
       lang = lang === "en" ? "th" : "en";
       audio.playTap(600, 0.04);
@@ -2475,14 +2952,12 @@
       syncUnderStageUI();
     });
 
-    // Mobile Fold Drawer
     document.getElementById("btnMobileFold").addEventListener("click", () => {
       const root = document.getElementById("appRoot");
       root.dataset.collapsed = root.dataset.collapsed === "true" ? "false" : "true";
       setTimeout(resizeCanvas, 30);
     });
 
-    // Stack Top Toggle
     document.getElementById("btnToggleStackTop").addEventListener("click", () => {
       stackView = !stackView;
       resetUnwrapState();
@@ -2491,7 +2966,6 @@
       requestRender();
     });
 
-    // Plain cloth cover toggle
     document.getElementById("btnClothToggle").addEventListener("click", () => {
       const g = gifts[activeIndex];
       g.plainCloth = !g.plainCloth;
@@ -2500,7 +2974,6 @@
       requestRender();
     });
 
-    // Custom Cover Image Upload
     document.getElementById("btnUploadCover").addEventListener("click", () => {
       document.getElementById("inputCoverFile").click();
     });
@@ -2526,7 +2999,6 @@
       e.target.value = "";
     });
 
-    // Custom Wrapping Paper Upload ("Yours")
     document.getElementById("inputCustomPaper").addEventListener("change", (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -2546,7 +3018,6 @@
       e.target.value = "";
     });
 
-    // Title & Author inputs
     document.getElementById("inputBookTitle").addEventListener("input", (e) => {
       gifts[activeIndex].title = e.target.value;
       renderMiniCoverPreview();
@@ -2558,10 +3029,8 @@
       requestRender();
     });
 
-    // Add Another Notebook to Stack
     document.getElementById("btnAddBook").addEventListener("click", () => {
       const nextIdx = gifts.length;
-      // Copy To/From from first gift for convenience
       const newGift = createGiftFromPreset(nextIdx, nextIdx);
       newGift.to = gifts[0].to;
       newGift.from = gifts[0].from;
@@ -2575,7 +3044,6 @@
       requestRender();
     });
 
-    // Tie style chips (Cross / Band / No ribbon)
     document.querySelectorAll(".tie-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         gifts[activeIndex].tie = chip.dataset.tie;
@@ -2587,7 +3055,6 @@
       });
     });
 
-    // Clear all stickers
     document.getElementById("btnClearStickers").addEventListener("click", () => {
       gifts[activeIndex].stickers = [];
       audio.playStickerPop(true);
@@ -2595,7 +3062,6 @@
       requestRender();
     });
 
-    // Tag To / From / Note inputs
     document.getElementById("inputTo").addEventListener("input", (e) => {
       const val = e.target.value;
       gifts.forEach((item) => { item.to = val; });
@@ -2611,7 +3077,6 @@
       document.getElementById("noteCharCount").textContent = `${e.target.value.length}/280`;
     });
 
-    // Share Link Footer
     document.getElementById("btnMakeLink").addEventListener("click", () => {
       const url = encodeGiftUrl();
       document.getElementById("inputShareUrl").value = url;
