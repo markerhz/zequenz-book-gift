@@ -2,17 +2,18 @@
  * ============================================================================
  * PROCEDURAL WEB AUDIO SYNTHESIZER (audio.js)
  * ============================================================================
- * จำลองเสียงจริงผ่าน Web Audio API แบบเดียวกับต้นฉบับ (ไม่ต้องใช้ไฟล์ .mp3 ภายนอก)
- * - เสียงดึงริบบิ้น (ribbon slide)
- * - เสียงฉีกกระดาษห่อของขวัญ (paper tear / crinkle)
- * - เสียงแปะ/แกะสติกเกอร์ (sticker pop)
- * - เสียงวางตั้งสมุด (book thud / reveal)
+ * ระบบสังเคราะห์เสียงสดผ่าน Web Audio API ตอบสนองตามความเร็วเมาส์แบบเรียลไทม์:
+ * - playTearGrain(speed): เสียงเส้นใยกระดาษฉีกขาดตามความเร็วการลากเมาส์ (ช้า=ค่อยๆ ปริ, เร็ว=แคว่กยาว)
+ * - playRibbonGrain(speed): เสียงเสียดสีของริบบิ้นผ้าซาติน/เชือกตอนดึงแก้โบว์
+ * - playPaperTear(): เสียงฉีกขาดจังหวะกระดาษหลุดออกจากตัวสมุด
  */
 
 class GiftAudioEngine {
   constructor() {
     this.enabled = true;
     this.ctx = null;
+    this.lastTearGrainAt = 0;
+    this.lastRibbonGrainAt = 0;
   }
 
   ensureCtx() {
@@ -70,11 +71,93 @@ class GiftAudioEngine {
     osc.stop(now + 0.09);
   }
 
+  /**
+   * Real-time granular paper fiber ripping triggered continuously as mouse tears paper
+   * @param {number} intensity 0.1 (slow micro-tear) .. 1.0 (fast rip)
+   */
+  playTearGrain(intensity = 0.5) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const nowMs = performance.now();
+    const minGap = intensity > 0.65 ? 24 : 38;
+    if (nowMs - this.lastTearGrainAt < minGap) return;
+    this.lastTearGrainAt = nowMs;
+
+    const now = ctx.currentTime;
+    const clamped = Math.max(0.12, Math.min(1, intensity));
+    const dur = 0.048 + clamped * 0.045;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    // Crispy discontinuous fiber-snap impulses mixed with paper noise
+    const snapFreq = 0.14 + Math.random() * 0.12;
+    for (let i = 0; i < bufferSize; i++) {
+      const t = i / bufferSize;
+      const env = Math.sin(t * Math.PI);
+      const crackle = Math.pow(Math.abs(Math.sin(i * snapFreq)), 3);
+      data[i] = (Math.random() * 2 - 1) * env * (0.35 + 0.65 * crackle);
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.setValueAtTime(1700 + clamped * 2100 + (Math.random() - 0.5) * 350, now);
+    bp.Q.value = 1.25;
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 650;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.08 + clamped * 0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+
+    src.connect(bp).connect(hp).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
+
+  /**
+   * Real-time satin ribbon friction grain as user pulls ribbon tail
+   */
+  playRibbonGrain(intensity = 0.5) {
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastRibbonGrainAt < 45) return;
+    this.lastRibbonGrainAt = nowMs;
+
+    const now = ctx.currentTime;
+    const dur = 0.065;
+    const bufferSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI) * 0.35;
+    }
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = 1400 + intensity * 1200;
+    filter.Q.value = 2.8;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.05 + intensity * 0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.002, now + dur);
+
+    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.start(now);
+  }
+
   playRibbonSlide() {
     const ctx = this.ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const dur = 0.42;
+    const dur = 0.36;
     const bufferSize = Math.floor(ctx.sampleRate * dur);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -89,8 +172,8 @@ class GiftAudioEngine {
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
     filter.frequency.setValueAtTime(1100, now);
-    filter.frequency.exponentialRampToValueAtTime(2800, now + dur);
-    filter.Q.value = 2.4;
+    filter.frequency.exponentialRampToValueAtTime(2900, now + dur);
+    filter.Q.value = 2.2;
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.16, now);
@@ -104,12 +187,11 @@ class GiftAudioEngine {
     const ctx = this.ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const dur = 0.34;
+    const dur = 0.28;
     const bufferSize = Math.floor(ctx.sampleRate * dur);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
 
-    // Crinkly jagged envelope for realistic paper fiber ripping
     for (let i = 0; i < bufferSize; i++) {
       const t = i / bufferSize;
       const grain = 0.45 + 0.55 * Math.abs(Math.sin(i * 0.09) * Math.cos(i * 0.023));
@@ -122,12 +204,12 @@ class GiftAudioEngine {
 
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(2200, now);
-    filter.frequency.linearRampToValueAtTime(3600, now + dur * 0.7);
+    filter.frequency.setValueAtTime(2300, now);
+    filter.frequency.linearRampToValueAtTime(3800, now + dur * 0.7);
     filter.Q.value = 1.1;
 
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.setValueAtTime(0.20, now);
     gain.gain.exponentialRampToValueAtTime(0.003, now + dur);
 
     noise.connect(filter).connect(gain).connect(ctx.destination);
